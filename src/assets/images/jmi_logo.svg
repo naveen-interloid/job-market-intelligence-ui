@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="260" height="260">
+  <defs>
+    <linearGradient id="icon-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="65%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <linearGradient id="icon-pillar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(5, 5)">
+    
+    <path d="M 65 40 L 85 58 L 85 135 L 65 155 Z" fill="url(#icon-pillar)" />
+    <path d="M 98 68 L 118 88 L 118 122 L 98 140 Z" fill="url(#icon-pillar)" opacity="0.85" />
+    <path d="M 162 85 L 182 65 L 182 185 L 162 185 Z" fill="url(#icon-pillar)" opacity="0.85" />
+    <path d="M 195 52 L 215 34 L 215 185 L 195 185 Z" fill="url(#icon-pillar)" />
+
+    
+    <line x1="68" y1="168" x2="36" y2="198" stroke="#3B82F6" stroke-width="6" stroke-linecap="round" />
+    <circle cx="28" cy="206" r="11" fill="none" stroke="#3B82F6" stroke-width="5.5" />
+
+    <line x1="92" y1="176" x2="92" y2="210" stroke="#259CF4" stroke-width="6" stroke-linecap="round" />
+    <circle cx="92" cy="221" r="11" fill="none" stroke="#259CF4" stroke-width="5.5" />
+
+    <line x1="114" y1="168" x2="142" y2="194" stroke="#06B6D4" stroke-width="6" stroke-linecap="round" />
+    <circle cx="150" cy="202" r="11" fill="#06B6D4" />
+
+    
+    <circle cx="44" cy="148" r="13" fill="#3B82F6" />
+    <path d="M 44 148 C 56 178, 86 178, 108 156 L 124 140 L 150 166 L 222 94" fill="none" stroke="url(#icon-grad)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+    <polygon points="242,74 202,84 232,114" fill="#06B6D4" />
+  </g>
+</svg>

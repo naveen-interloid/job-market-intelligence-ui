@@ -1,52 +1,39 @@
-import jmi_logo from "../assets/images/jmi_logo.jpeg";
+import { KeyRound } from "lucide-react";
+
+import jmi_logo from "../assets/images/jmi_logo.svg";
 
 function Login() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-
-      <div className=" flex flex-col gap-8 w-[420px] rounded-3xl bg-[#eff4fb] py-24 shadow-lg">
-
-        <div className="flex items-center justify-center gap-4">
-          <img
-            src={jmi_logo}
-            alt="JMI Logo"
-            className="h-14 w-14 rounded-full"
-          />
-          <h1 className="text-xl font-semibold">
-            Job Market Intelligence
+    <div className="flex min-h-screen items-center justify-center px-4 py-6">
+      <div className="flex min-h-[420px] w-full max-w-[380px] flex-col gap-6 rounded-3xl bg-[#eff4fb] px-6 py-12 shadow-lg">
+        <div className="flex flex-col items-center">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-600">
+            Welcome back
           </h1>
+          <img src={jmi_logo} alt="JMI Logo" className="w-32 h-32" />
         </div>
 
-        <div>
-          <hr className="opacity-10" />
+        <div className="mx-auto w-3/4 space-y-2">
+          <p className="text-center text-gray-900">
+            Sign in to your JMI workspace
+          </p>
+          <p className="text-center text-sm text-gray-400">
+            Authenticate via your organization's Keycloak identity provider.
+          </p>
         </div>
 
-        <div className="">
-          <h2 className="text-center text-lg font-500">
-            Welcome Back
-          </h2>
-        </div>
-
-        <div className="text-left">
-          <p className="text-center text-gray-600">Sign in to your JMI workspace</p>
-          <p className="text-center text-gray-600">Authenticate via your organization's Keycloak identity provider.</p>
-
-        </div>
-
-        <div className="block m-auto">
-          <button className="w-72 rounded bg-blue-500 px-4 py-2 font-bold text-white hover:bg-blue-700 rounded-lg cursor-pointer">
+        <div className="flex justify-center">
+          <button
+            type="button"
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#3b82f6] px-4 py-2 font-medium text-white transition-colors hover:bg-[#3671d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer text-xs"
+          >
+            <KeyRound size={20} />
             Sign in with Keycloak SSO
           </button>
         </div>
-
-
-
       </div>
-
     </div>
-    
   );
 }
 
 export default Login;
-
