@@ -1,8 +1,15 @@
 import { KeyRound } from "lucide-react";
 
+// import keycloak from "../config/Keycloak";
 import jmi_logo from "../assets/images/jmi_logo.svg";
 
+
 function Login() {
+
+  const handleLogin = async () => {
+    window.location.href = `${import.meta.env.VITE_API_BASE_URL}/auth/login`;
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-6">
       <div className="flex min-h-[420px] w-full max-w-[380px] flex-col gap-6 rounded-3xl bg-[#eff4fb] px-6 py-12 shadow-lg">
@@ -24,6 +31,7 @@ function Login() {
 
         <div className="flex justify-center">
           <button
+            onClick={handleLogin}
             type="button"
             className="flex items-center justify-center gap-2 rounded-lg bg-[#3b82f6] px-4 py-2 font-medium text-white transition-colors hover:bg-[#3671d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 cursor-pointer text-xs"
           >

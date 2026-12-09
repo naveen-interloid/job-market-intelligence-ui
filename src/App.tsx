@@ -1,47 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { ThemeProvider } from "next-themes";
 
 import Login from "./pages/Login";
-import keycloak from "./config/Keycloak";
+import Dashboard from "./pages/Dashboard";
+import Deployment from "./pages/Deployment";
 
 function App() {
-  const [status, setStatus] = useState<
-    "loading" | "authenticated" | "unauthenticated" | "error"
-  >("loading");
-
-  const initialized = useRef(false);
-
-  useEffect(() => {
-    if (initialized.current) return;
-
-    initialized.current = true;
-
-    keycloak
-      .init({
-        onLoad: "check-sso",
-        pkceMethod: "S256",
-      })
-      .then((authenticated) => {
-        setStatus(authenticated ? "authenticated" : "unauthenticated");
-      })
-      .catch((error) => {
-        console.error("Keycloak initialization failed:", error);
-        setStatus("error");
-      });
-  }, []);
-
-  if (status === "loading") {
-    return <p>Checking authentication...</p>;
-  }
-
-  if (status === "error") {
-    return <p>Unable to connect to the authentication server.</p>;
-  }
-
-  if (status === "unauthenticated") {
-    return <Login />;
-  }
-
-  return <h1>Welcome! You are authenticated.</h1>;
+  return (
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/deployments" element={<Deployment />} />
+        </Routes>
+      </BrowserRouter>
+    </ThemeProvider>
+  );
 }
 
 export default App;
