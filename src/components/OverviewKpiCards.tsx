@@ -1,12 +1,21 @@
 
 import {
-  BriefcaseBusiness,
-  Database,
   CheckCircle2,
   XCircle,
   TrendingUp,
   Clock,
+  Activity,
+  Workflow,
 } from "lucide-react";
+
+interface DashboardKpis {
+  recentRuns: string;
+  flowsSeen: string;
+  successfulRuns: string;
+  failedRuns: string;
+  successRate: string;
+  averageDuration: string;
+}
 
 interface KpiItem {
   label: string;
@@ -17,60 +26,60 @@ interface KpiItem {
   descriptionColor: string;
 }
 
-const kpiData: KpiItem[] = [
-  {
-    label: "Total Jobs",
-    value: "1,248",
-    description: "Jobs collected",
-    icon: BriefcaseBusiness,
-    color: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-    descriptionColor: "text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    label: "Active Sources",
-    value: "3",
-    description: "Configured sources",
-    icon: Database,
-    color: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-    descriptionColor: "text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    label: "Successful Runs",
-    value: "186",
-    description: "Completed successfully",
-    icon: CheckCircle2,
-    color: "bg-green-500/10 text-green-600 dark:text-green-400",
-    descriptionColor: "text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    label: "Failed Runs",
-    value: "4",
-    description: "Requires attention",
-    icon: XCircle,
-    color: "bg-red-500/10 text-red-600 dark:text-red-400",
-    descriptionColor: "text-red-600 dark:text-red-400",
-  },
-  {
-    label: "Success Rate",
-    value: "97.9%",
-    description: "Successful flow runs",
-    icon: TrendingUp,
-    color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-    descriptionColor: "text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    label: "Average Duration",
-    value: "2m 34s",
-    description: "Average flow execution time",
-    icon: Clock,
-    color: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
-    descriptionColor: "text-emerald-700 dark:text-emerald-400",
-  },
-];
+function OverviewKpiCards({ data }: { data: DashboardKpis }) {
+  const kpiData: KpiItem[] = [
+    {
+      label: "Recent Flow Runs",
+      value: data.recentRuns,
+      description: "Runs in the dashboard sample",
+      icon: Activity,
+      color: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+      descriptionColor: "text-muted-foreground",
+    },
+    {
+      label: "Flows Seen",
+      value: data.flowsSeen,
+      description: "Distinct flows in the sample",
+      icon: Workflow,
+      color: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      descriptionColor: "text-muted-foreground",
+    },
+    {
+      label: "Successful Runs",
+      value: data.successfulRuns,
+      description: "Completed in the sample",
+      icon: CheckCircle2,
+      color: "bg-green-500/10 text-green-600 dark:text-green-400",
+      descriptionColor: "text-emerald-700 dark:text-emerald-400",
+    },
+    {
+      label: "Failed Runs",
+      value: data.failedRuns,
+      description: "Requires attention",
+      icon: XCircle,
+      color: "bg-red-500/10 text-red-600 dark:text-red-400",
+      descriptionColor: "text-red-600 dark:text-red-400",
+    },
+    {
+      label: "Success Rate",
+      value: data.successRate,
+      description: "Completed vs. failed runs",
+      icon: TrendingUp,
+      color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+      descriptionColor: "text-emerald-700 dark:text-emerald-400",
+    },
+    {
+      label: "Average Duration",
+      value: data.averageDuration,
+      description: "Runs with recorded duration",
+      icon: Clock,
+      color: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
+      descriptionColor: "text-muted-foreground",
+    },
+  ];
 
-function OverviewKpiCards() {
   return (
-    <section className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+    <section className="pt-1 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
       {kpiData.map((item) => {
         const Icon = item.icon;
 

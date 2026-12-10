@@ -1,6 +1,20 @@
-# React + TypeScript + Vite
+# Job Market Intelligence UI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Configuration
+
+Set `VITE_API_BASE_URL` to the absolute HTTP(S) URL of the API, including its
+versioned prefix (for example, `http://localhost:8000/api/v1`), before starting
+the app or creating a production build. Copy `.env.example` to `.env` and update
+the URL for your environment. Do not put credentials or secrets in Vite
+environment variables; values prefixed with `VITE_` are included in the client
+bundle.
+
+## Development
+
+Install dependencies with `npm install`, then start the app with `npm run dev`.
+Run checks with `npm run lint` and `npm run build`.
+
+The project uses React, TypeScript, and Vite.
 
 Currently, two official plugins are available:
 

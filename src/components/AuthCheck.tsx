@@ -1,37 +1,89 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { getCurrentUser } from "../services/auth";
+import { ApiError } from "../services/app";
+import type { UserResponse } from "../types/auth";
+import StartupLoader from "./StartupLoader";
 
-function AuthCheck({ children }: { children: React.ReactNode }) {
-  const [loading, setLoading] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
+type AuthState =
+  | { status: "checking" }
+  | { status: "authenticated"; user: UserResponse["user"] }
+  | { status: "unauthenticated" }
+  | { status: "error"; message: string };
+
+function AuthCheck({
+  children,
+}: {
+  children: (user: UserResponse["user"]) => ReactNode;
+}) {
+  const [retry, setRetry] = useState(0);
+  const [authState, setAuthState] = useState<AuthState>({ status: "checking" });
 
   useEffect(() => {
+    let active = true;
+
     async function checkAuth() {
       try {
-        await getCurrentUser();
-        setAuthenticated(true);
-      } catch {
-        setAuthenticated(false);
-      } finally {
-        setLoading(false);
+        const response = await getCurrentUser();
+        if (active) {
+          setAuthState({ status: "authenticated", user: response.user });
+        }
+      } catch (error) {
+        if (!active) return;
+
+        if (error instanceof ApiError && [401, 403].includes(error.status)) {
+          setAuthState({ status: "unauthenticated" });
+        } else {
+          setAuthState({
+            status: "error",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Could not verify your session.",
+          });
+        }
       }
     }
 
     checkAuth();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [retry]);
 
-  if (loading) {
-    return <p>Checking authentication...</p>;
+  if (authState.status === "checking") {
+    return <StartupLoader message="Checking authentication..." />;
   }
 
-  if (!authenticated) {
+  if (authState.status === "unauthenticated") {
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</>;
+  if (authState.status === "error") {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+        <h1 className="text-lg font-semibold text-foreground">
+          Could not verify your session
+        </h1>
+        <p role="alert" className="max-w-lg text-sm text-muted-foreground">
+          {authState.message}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setAuthState({ status: "checking" });
+            setRetry((previous) => previous + 1);
+          }}
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        >
+          Retry
+        </button>
+      </main>
+    );
+  }
+
+  return <>{children(authState.user)}</>;
 }
 
 export default AuthCheck;
-

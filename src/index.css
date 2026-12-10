@@ -77,7 +77,7 @@
 
   --background-gradient: linear-gradient(
     180deg,
-    #DDEBFF 0%,
+    #c1d8f8 0%,
     #F5F7FA 60%,
     #E3E8EF 100%
   );
@@ -113,6 +113,13 @@
   --chart-3: oklch(0.70 0.17 75);
   --chart-4: oklch(0.60 0.20 300);
   --chart-5: oklch(0.65 0.20 25);
+
+  --flow-status-successful: #16a34a;
+  --flow-status-failed: #dc2626;
+  --flow-status-running: #2563eb;
+  --flow-status-scheduled: #8b5cf6;
+  --ingested-gradient-start: #3b82f6;
+  --ingested-gradient-end: #3e6aa9;
 
   --radius: 0.625rem;
 
@@ -167,6 +174,13 @@
   --chart-4: oklch(0.70 0.20 300);
   --chart-5: oklch(0.70 0.20 25);
 
+  --flow-status-successful: #3b82f5;
+  --flow-status-failed: oklch(0.70 0.20 25);
+  --flow-status-running: #a78bfa;
+  --flow-status-scheduled: #14b8b8;
+  --ingested-gradient-start: #3b82f6;
+  --ingested-gradient-end: #334155;
+
   --sidebar: oklch(0.17 0.01 255);
   --sidebar-foreground: oklch(0.96 0.005 255);
   --sidebar-primary: oklch(0.65 0.19 255);
@@ -184,6 +198,10 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+
+  button:enabled {
+    @apply cursor-pointer;
   }
 
   html {
@@ -204,9 +222,197 @@
 
     font-family: "Geist Variable", sans-serif;
 
-    transition:
-      background-color 200ms ease,
-      color 200ms ease;
+  }
+}
+
+.pipeline-graph-svg {
+  height: calc(1000px * var(--pipeline-zoom));
+}
+
+@media (max-width: 767px) {
+  .pipeline-graph-svg {
+    height: calc(800px * var(--pipeline-zoom));
+  }
+}
+
+.dark [class~="bg-white"],
+.dark [class~="bg-white/80"],
+.dark [class~="bg-white/95"],
+.dark [class~="bg-white/75"],
+.dark [class~="bg-white/70"],
+.dark [class~="bg-white/50"],
+.dark [class~="bg-slate-50"],
+.dark [class~="bg-slate-100"],
+.dark [class~="bg-slate-100/60"],
+.dark [class~="bg-slate-200"],
+.dark [class~="bg-slate-200/20"],
+.dark [class~="bg-gray-100"],
+.dark [class~="bg-[#eff4fb]"],
+.dark [class~="bg-[#f8fbff]"] {
+  background-color: var(--card);
+}
+
+.dark [class~="bg-slate-100"],
+.dark [class~="bg-slate-200"],
+.dark [class~="bg-slate-200/20"],
+.dark [class~="bg-gray-100"] {
+  background-color: var(--muted);
+}
+
+.dark [class~="border-white"],
+.dark [class~="border-white/80"],
+.dark [class~="border-white/70"],
+.dark [class~="border-slate-100"],
+.dark [class~="border-slate-200"],
+.dark [class~="border-slate-200/60"],
+.dark [class~="border-slate-300/30"] {
+  border-color: var(--border);
+}
+
+.dark [class~="text-slate-900"],
+.dark [class~="text-slate-800"],
+.dark [class~="text-slate-700"],
+.dark [class~="text-gray-900"] {
+  color: var(--foreground);
+}
+
+.dark [class~="text-slate-600"],
+.dark [class~="text-slate-500"],
+.dark [class~="text-slate-400"],
+.dark [class~="text-gray-400"] {
+  color: var(--muted-foreground);
+}
+
+.dark [class~="hover:bg-[#e8f0fd]"]:hover,
+.dark [class~="hover:bg-blue-50"]:hover,
+.dark [class~="hover:bg-slate-50"]:hover,
+.dark [class~="hover:bg-slate-100"]:hover,
+.dark [class~="hover:bg-slate-200/70"]:hover,
+.dark [class~="hover:bg-white"]:hover {
+  background-color: var(--accent);
+}
+
+.dark [class~="hover:text-slate-900"]:hover {
+  color: var(--foreground);
+}
+
+.app-tooltip {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+}
+
+.app-tooltip-arrow {
+  border: 1px solid var(--border);
+  background-color: var(--popover);
+}
+
+.flow-run-canvas {
+  background-color: #f8fbff;
+  background-image: radial-gradient(#dbe4f0 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .flow-run-canvas {
+  background-color: var(--background);
+  background-image: radial-gradient(rgb(148 163 184 / 20%) 1px, transparent 1px);
+}
+
+.dark .pipeline-node {
+  fill: color-mix(in oklch, var(--card), var(--foreground) 12%);
+  stroke: var(--border);
+}
+
+.dark .pipeline-node-title {
+  fill: var(--foreground);
+}
+
+.dark .pipeline-node-track,
+.dark .pipeline-connector {
+  fill: var(--background);
+}
+
+.dark .status-badge[data-status="Running"],
+.dark .status-badge[data-status="INFO"] {
+  border-color: rgb(96 165 250 / 40%);
+  background-color: rgb(59 130 246 / 16%);
+  color: #93c5fd;
+}
+
+.dark .status-badge[data-status="Scheduled"] {
+  border-color: rgb(167 139 250 / 40%);
+  background-color: rgb(139 92 246 / 16%);
+  color: #c4b5fd;
+}
+
+.dark .status-badge[data-status="Completed"],
+.dark .status-badge[data-status="Ready"] {
+  border-color: rgb(52 211 153 / 40%);
+  background-color: rgb(16 185 129 / 16%);
+  color: #6ee7b7;
+}
+
+.dark .status-badge[data-status="Failed"],
+.dark .status-badge[data-status="ERROR"] {
+  border-color: rgb(248 113 113 / 40%);
+  background-color: rgb(239 68 68 / 16%);
+  color: #fca5a5;
+}
+
+.dark .status-badge[data-status="WARN"] {
+  border-color: rgb(251 191 36 / 40%);
+  background-color: rgb(245 158 11 / 16%);
+  color: #fcd34d;
+}
+
+.dark .status-badge[data-status="DEBUG"],
+.dark .status-badge[data-status="Paused"] {
+  border-color: var(--border);
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.dark .task-execution-status[data-status="Succeeded"] {
+  background-color: rgb(163 230 53 / 16%);
+  color: #bef264;
+}
+
+.dark .task-execution-status[data-status="Running"] {
+  background-color: rgb(167 139 250 / 16%);
+  color: #c4b5fd;
+}
+
+.dark .task-execution-status[data-status="Pending"] {
+  background-color: rgb(20 184 184 / 16%);
+  color: #5eead4;
+}
+
+.table-loading-wave {
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--background) 30%, transparent);
+}
+
+.table-loading-wave::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--primary) 8%, transparent) 35%,
+    color-mix(in srgb, var(--primary) 22%, transparent) 50%,
+    color-mix(in srgb, var(--primary) 8%, transparent) 65%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: table-wave 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes table-wave {
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -252,3 +458,4 @@
     transform: rotate(360deg);
   }
 }
+

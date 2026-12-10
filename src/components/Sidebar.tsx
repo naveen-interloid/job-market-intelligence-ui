@@ -35,7 +35,7 @@ function Sidebar({
   const navigationItems = [
     {
       label: "Overview",
-      path: "/",
+      path: "/dashboard",
       icon: LayoutGrid,
     },
     {
@@ -50,7 +50,7 @@ function Sidebar({
       icon: Box,
     },
     {
-      label: "Task Monitor",
+      label: "Task Runs",
       path: "/task-monitor",
       icon: CheckSquare,
     },
@@ -82,13 +82,11 @@ function Sidebar({
   const tooltipClass = `
     pointer-events-none absolute left-full top-1/2 z-[70]
     ml-3 hidden -translate-y-1/2 whitespace-nowrap
-    rounded-3xl
-    bg-white px-3.5 py-2
-    text-xs font-medium text-black shadow-lg
+    app-tooltip px-3.5 py-2
+    text-xs font-medium
     opacity-0 invisible
     transition-all duration-150
     group-hover:opacity-100 group-hover:visible
-    dark:bg-slate-800 dark:text-slate-100
     lg:block
   `;
 
@@ -100,14 +98,15 @@ function Sidebar({
           type="button"
           aria-label="Close sidebar"
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-[65] bg-black/30 backdrop-blur-sm lg:hidden"
         />
       )}
 
       {/* Sidebar */}
       <aside
         className={`
-          fixed z-50 flex flex-col gap-3
+          fixed flex flex-col gap-3
+          ${isOpen ? "z-[70]" : "z-50"}
           transition-[width,transform,opacity] duration-200 ease-in-out
 
           /* Mobile */
@@ -121,6 +120,7 @@ function Sidebar({
 
           /* Desktop */
           lg:left-3 lg:right-auto lg:top-1/2
+          lg:z-50
           lg:-translate-y-1/2 lg:translate-x-0
           lg:opacity-100 lg:pointer-events-auto
           lg:max-h-[calc(100vh-24px)]

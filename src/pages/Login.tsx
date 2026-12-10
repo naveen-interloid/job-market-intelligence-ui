@@ -1,13 +1,55 @@
 import { KeyRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-// import keycloak from "../config/Keycloak";
 import jmi_logo from "../assets/images/jmi_logo.svg";
+import { getApiBaseUrl } from "../config/env";
+import { ApiError } from "../services/app";
+import { getCurrentUser } from "../services/auth";
 
 
 function Login() {
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  const handleLogin = async () => {
-    window.location.href = `${import.meta.env.VITE_API_BASE_URL}/auth/login`;
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then(() => {
+        if (active) navigate("/dashboard", { replace: true });
+      })
+      .catch((error: unknown) => {
+        if (
+          !active ||
+          (error instanceof ApiError && [401, 403].includes(error.status))
+        ) {
+          return;
+        }
+
+        setLoginError(
+          error instanceof Error
+            ? error.message
+            : "Could not verify your session. Please try again.",
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
+
+  const handleLogin = () => {
+    try {
+      setLoginError(null);
+      window.location.assign(`${getApiBaseUrl()}/auth/login`);
+    } catch (error) {
+      setLoginError(
+        error instanceof Error
+          ? error.message
+          : "Sign-in is unavailable. Please try again later.",
+      );
+    }
   };
 
   return (
@@ -39,6 +81,11 @@ function Login() {
             Sign in with Keycloak SSO
           </button>
         </div>
+        {loginError && (
+          <p role="alert" className="text-center text-sm text-red-600">
+            {loginError}
+          </p>
+        )}
       </div>
     </div>
   );

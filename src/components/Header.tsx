@@ -4,6 +4,12 @@ import { History, Menu, X } from "lucide-react";
 
 import type { HeaderProps, Theme } from "../types/header";
 import jmi_logo from "../assets/images/jmi_logo.svg";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./ui/tooltip";
 
 function Header({
   pageTitle = "Overview",
@@ -63,7 +69,7 @@ function Header({
     "flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-border bg-muted/50 text-foreground transition hover:bg-accent";
 
   return (
-    <header className="flex min-h-[68px] w-full items-center justify-between gap-2 rounded-full border border-border bg-card/80 px-3 py-2 shadow-lg backdrop-blur-2xl sm:gap-4 sm:px-4">
+    <header className="relative isolate flex min-h-[68px] w-full items-center justify-between gap-2 rounded-full border border-border bg-card px-3 py-2 shadow-lg backdrop-blur-[48px] sm:gap-4 sm:px-4">
       {/* Left */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {/* Burger menu */}
@@ -181,43 +187,53 @@ function Header({
         </div>
 
         {/* Theme toggle */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className={iconButtonClass}
-          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-          title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-        >
-          {theme === "light" ? (
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <path
-                d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          ) : (
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
-        </button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                type="button"
+                onClick={toggleTheme}
+                className={iconButtonClass}
+                aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+                >
+                {theme === "light" ? (
+                  <svg
+                    className="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <path
+                      d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <circle cx="12" cy="12" r="4" />
+                    <path
+                      d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
+                </button>
+              }
+            />
+            <TooltipContent>
+              Switch to {theme === "light" ? "dark" : "light"} theme
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
 
         {/* Notifications */}
         <button

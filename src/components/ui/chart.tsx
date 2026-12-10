@@ -42,12 +42,14 @@ function ChartContainer({
   children,
   config,
   initialDimension = INITIAL_DIMENSION,
+  loadingKey,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig
   children: React.ComponentProps<
     typeof RechartsPrimitive.ResponsiveContainer
   >["children"]
+  loadingKey?: string | number
   initialDimension?: {
     width: number
     height: number
@@ -62,7 +64,7 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+          "relative flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
           className
         )}
         {...props}
@@ -73,8 +75,28 @@ function ChartContainer({
         >
           {children}
         </RechartsPrimitive.ResponsiveContainer>
+        <ChartLoadingOverlay key={loadingKey ?? "initial"} />
       </div>
     </ChartContext.Provider>
+  )
+}
+
+function ChartLoadingOverlay() {
+  const [isLoading, setIsLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    const timeoutId = window.setTimeout(() => setIsLoading(false), 500)
+    return () => window.clearTimeout(timeoutId)
+  }, [])
+
+  if (!isLoading) return null
+
+  return (
+    <div
+      role="status"
+      aria-label="Loading chart"
+      className="absolute inset-0 z-10 bg-background/45"
+    />
   )
 }
 
@@ -111,7 +133,24 @@ ${colorConfig
   )
 }
 
-const ChartTooltip = RechartsPrimitive.Tooltip
+function ChartTooltip(
+  props: React.ComponentProps<typeof RechartsPrimitive.Tooltip>,
+) {
+  const { offset = { x: 36, y: 0 }, wrapperStyle, ...tooltipProps } = props
+
+  return (
+    <RechartsPrimitive.Tooltip
+      {...tooltipProps}
+      offset={offset}
+      reverseDirection={{ x: false, y: false }}
+      wrapperStyle={{
+        zIndex: 80,
+        pointerEvents: "none",
+        ...wrapperStyle,
+      }}
+    />
+  )
+}
 
 function ChartTooltipContent({
   active,
@@ -188,7 +227,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
+        "app-tooltip pointer-events-none grid min-w-32 items-start gap-1.5 px-2.5 py-1.5 text-xs",
         className
       )}
     >
@@ -362,6 +401,7 @@ function getPayloadConfigFromPayload(
 
 export {
   ChartContainer,
+  ChartLoadingOverlay,
   ChartTooltip,
   ChartTooltipContent,
   ChartLegend,

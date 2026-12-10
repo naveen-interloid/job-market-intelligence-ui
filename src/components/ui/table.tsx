@@ -3,6 +3,25 @@ import * as React from "react";
 
 import { cn } from "../../lib/utils";
 
+function TableLoadingWave() {
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const timeoutId = window.setTimeout(() => setIsLoading(false), 600);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  if (!isLoading) return null;
+
+  return (
+    <div
+      role="status"
+      aria-label="Loading table"
+      className="table-loading-wave pointer-events-none absolute inset-0 z-20"
+    />
+  );
+}
+
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
@@ -13,6 +32,7 @@ const Table = React.forwardRef<
       className={cn("w-full caption-bottom text-sm", className)}
       {...props}
     />
+    <TableLoadingWave />
   </div>
 ));
 Table.displayName = "Table";

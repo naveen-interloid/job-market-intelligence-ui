@@ -12,13 +12,11 @@ import {
   type ChartConfig,
 } from "./ui/chart";
 
-// Mock data for flow run statuses
-const statusData = [
-  { status: "Successful", count: 186, fill: "#16a34a" },
-  { status: "Failed", count: 14, fill: "#dc2626" },
-  { status: "Running", count: 12, fill: "#2563eb" },
-  { status: "Scheduled", count: 12, fill: "#8b5cf6" },
-];
+interface RunStatusCount {
+  status: string;
+  count: number;
+  fill: string;
+}
 
 const statusChartConfig = {
   count: {
@@ -26,8 +24,8 @@ const statusChartConfig = {
   },
 } satisfies ChartConfig;
 
-function RunStatusChart() {
-  const totalRuns = statusData.reduce(
+function RunStatusChart({ data }: { data: RunStatusCount[] }) {
+  const totalRuns = data.reduce(
     (total, item) => total + item.count,
     0,
   );
@@ -56,7 +54,7 @@ function RunStatusChart() {
           <ChartTooltip content={<ChartTooltipContent />} />
 
           <Pie
-            data={statusData}
+            data={data}
             dataKey="count"
             nameKey="status"
             innerRadius={60}
@@ -101,7 +99,7 @@ function RunStatusChart() {
 
       {/* Status Legend */}
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3">
-        {statusData.map((item) => (
+        {data.map((item) => (
           <div
             key={item.status}
             className="flex items-center justify-between gap-2 text-sm"

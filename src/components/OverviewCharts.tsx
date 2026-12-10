@@ -126,7 +126,11 @@ function OverviewCharts() {
         </div>
 
         {/* Area Chart */}
-        <ChartContainer config={flowChartConfig} className="h-[280px] w-full">
+        <ChartContainer
+          config={flowChartConfig}
+          loadingKey={timeRange}
+          className="h-[280px] w-full"
+        >
           <AreaChart
             accessibilityLayer
             data={filteredChartData}
