@@ -1,4 +1,5 @@
 
+import { memo } from "react";
 import {
   CheckCircle2,
   XCircle,
@@ -6,10 +7,39 @@ import {
   Clock,
   Activity,
   Workflow,
-} from "lucide-react";
+} from "./icons";
 import type { DashboardKpis, KpiItem } from "../types/dashboard";
 
-function OverviewKpiCards({ data }: { data: DashboardKpis }) {
+function KpiSkeleton() {
+  return (
+    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-[18px]">
+      <div className="flex items-center justify-between gap-2">
+        <div className="h-3 w-28 rounded-md bg-muted animate-pulse" />
+        <div className="h-7 w-7 rounded-lg bg-muted animate-pulse" />
+      </div>
+      <div className="h-7 w-16 rounded-md bg-muted animate-pulse" />
+      <div className="h-3 w-36 rounded-md bg-muted animate-pulse" />
+    </article>
+  );
+}
+
+function OverviewKpiCards({
+  data,
+  isLoading,
+}: {
+  data: DashboardKpis | null;
+  isLoading: boolean;
+}) {
+  if (isLoading || !data) {
+    return (
+      <section className="pt-1 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <KpiSkeleton key={index} />
+        ))}
+      </section>
+    );
+  }
+
   const kpiData: KpiItem[] = [
     {
       label: "Recent Flow Runs",
@@ -69,7 +99,7 @@ function OverviewKpiCards({ data }: { data: DashboardKpis }) {
         return (
           <article
             key={item.label}
-            className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-[18px]"
+            className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-[18px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">
@@ -97,4 +127,4 @@ function OverviewKpiCards({ data }: { data: DashboardKpis }) {
   );
 }
 
-export default OverviewKpiCards;
+export default memo(OverviewKpiCards);

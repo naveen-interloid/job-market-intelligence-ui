@@ -12,7 +12,7 @@ function StartupLoader({
     <div
       className={
         overlay
-          ? "fixed inset-0 z-[100] flex items-center justify-center bg-background/65 px-4 py-6 backdrop-blur-md"
+          ? "startup-loader-overlay"
           : "flex min-h-screen items-center justify-center px-4 py-6"
       }
       role="status"
@@ -30,7 +30,7 @@ function StartupLoader({
             />
 
             <div className="startup-spinner-logo">
-              <img src={jmi_logo} alt="JMI Logo" className="opacity-80" />
+              <img src={jmi_logo} alt="JMI Logo" />
             </div>
           </div>
 

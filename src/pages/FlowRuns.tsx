@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Eye, RotateCcw } from "lucide-react";
+import { useNavigate, useLocation } from "../routerContext";
+import { Eye, RotateCcw } from "../components/icons";
+import FilterSelect from "../components/FilterSelect";
 
-import StartupLoader from "../components/StartupLoader";
 import {
   Table,
   TableBody,
@@ -11,14 +11,18 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import { statusStyles } from "../styles/StatusStyle";
 import { getPrefectFlowRuns } from "../services/prefect";
 import type { PrefectFlowRun } from "../types/prefect";
+import { formatDuration, formatShortTimestamp } from "../utils/formatters";
+import {
+  getFlowRunStatusLabel,
+  getTaskStatusStyle,
+} from "../utils/prefectRuns";
+import StartupLoader from "../components/StartupLoader";
 
 type TimeRange = "24h" | "7d" | "30d";
 const PAGE_SIZE = 100;
 const statuses = ["Running", "Scheduled", "Completed", "Failed"] as const;
-type FlowRunStatus = (typeof statuses)[number];
 
 const rangeInMilliseconds: Record<TimeRange, number> = {
   "24h": 24 * 60 * 60 * 1000,
@@ -26,54 +30,11 @@ const rangeInMilliseconds: Record<TimeRange, number> = {
   "30d": 30 * 24 * 60 * 60 * 1000,
 };
 
-function getFlowRunStatus(run: PrefectFlowRun): FlowRunStatus | string {
-  switch (run.state_type?.toUpperCase()) {
-    case "RUNNING":
-      return "Running";
-    case "SCHEDULED":
-      return "Scheduled";
-    case "COMPLETED":
-      return "Completed";
-    case "FAILED":
-    case "CRASHED":
-    case "CANCELLED":
-      return "Failed";
-    default:
-      return run.state_name ?? "Unknown";
-  }
-}
-
-function formatTimestamp(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
-function formatDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "—";
-  if (seconds < 1) return `${Math.round(seconds * 1000)} ms`;
-  if (seconds < 60) return `${Math.round(seconds)}s`;
-
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.round(seconds % 60);
-  return `${minutes}m ${remainingSeconds}s`;
-}
-
 function FlowRunStatusBadge({ status }: { status: string }) {
-  const style =
-    status in statusStyles
-      ? statusStyles[status as FlowRunStatus]
-      : "border-slate-200 bg-slate-200/20 text-slate-700";
-
   return (
     <span
       data-status={status}
-      className={`status-badge inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${style}`}
+      className={`status-badge inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${getTaskStatusStyle(status)}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {status}
@@ -83,6 +44,9 @@ function FlowRunStatusBadge({ status }: { status: string }) {
 
 function FlowRuns() {
   const navigate = useNavigate();
+  const { search: locationSearch } = useLocation();
+  const initialQuery = new URLSearchParams(locationSearch).get("q") ?? "";
+
   const [flowRuns, setFlowRuns] = useState<PrefectFlowRun[]>([]);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [offset, setOffset] = useState(0);
@@ -90,7 +54,7 @@ function FlowRuns() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadingMessage, setLoadingMessage] = useState("Loading flow runs...");
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState("All");
   const [deploymentFilter, setDeploymentFilter] = useState("All");
   const [timeRange, setTimeRange] = useState<TimeRange>("24h");
@@ -123,13 +87,33 @@ function FlowRuns() {
     };
   }, [offset]);
 
-  const flowNames = [
-    ...new Set(
-      flowRuns
-        .map((run) => run.flow_name)
-        .filter((name): name is string => name !== null),
-    ),
-  ];
+  const flowNames = useMemo(
+    () => [
+      ...new Set(
+        flowRuns
+          .map((run) => run.flow_name)
+          .filter((name): name is string => name !== null),
+      ),
+    ],
+    [flowRuns],
+  );
+  const parsedRuns = useMemo(
+    () =>
+      flowRuns.map((run) => {
+        const rawTime = run.start_time ?? run.expected_start_time ?? run.created;
+        const timestamp = rawTime ? new Date(rawTime).getTime() : Number.NaN;
+        return {
+          run,
+          flowNameLower: (run.flow_name ?? "").toLowerCase(),
+          runIdLower: run.id.toLowerCase(),
+          runStatus: getFlowRunStatusLabel(run),
+          timestamp,
+          formattedStartTime: formatShortTimestamp(rawTime),
+          formattedDuration: formatDuration(run.total_run_time, 0),
+        };
+      }),
+    [flowRuns],
+  );
   const hasActiveFilters =
     search.trim().length > 0 ||
     statusFilter !== "All" ||
@@ -141,23 +125,19 @@ function FlowRuns() {
     const earliestTimestamp =
       (loadedAt ?? 0) - rangeInMilliseconds[timeRange];
 
-    return flowRuns.filter((run) => {
-      const flowName = run.flow_name ?? "";
-      const runStatus = getFlowRunStatus(run);
-      const runId = run.id.toLowerCase();
+    return parsedRuns.filter((entry) => {
       const matchesSearch =
         !normalizedSearch ||
-        flowName.toLowerCase().includes(normalizedSearch) ||
-        runId.includes(normalizedSearch);
+        entry.flowNameLower.includes(normalizedSearch) ||
+        entry.runIdLower.includes(normalizedSearch);
       const matchesStatus =
-        statusFilter === "All" || runStatus === statusFilter;
+        statusFilter === "All" || entry.runStatus === statusFilter;
       const matchesDeployment =
-        deploymentFilter === "All" || flowName === deploymentFilter;
-      const runDate = new Date(
-        run.start_time ?? run.expected_start_time ?? run.created ?? "",
-      ).getTime();
+        deploymentFilter === "All" ||
+        (entry.run.flow_name ?? "") === deploymentFilter;
       const matchesTimeRange =
-        Number.isFinite(runDate) && runDate >= earliestTimestamp;
+        Number.isFinite(entry.timestamp) &&
+        entry.timestamp >= earliestTimestamp;
 
       return (
         matchesSearch &&
@@ -166,7 +146,7 @@ function FlowRuns() {
         matchesTimeRange
       );
     });
-  }, [deploymentFilter, flowRuns, loadedAt, search, statusFilter, timeRange]);
+  }, [deploymentFilter, loadedAt, parsedRuns, search, statusFilter, timeRange]);
 
   const openFlowRun = (runId: string) => {
     navigate(`/flow-runs/${encodeURIComponent(runId)}`);
@@ -174,10 +154,13 @@ function FlowRuns() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
-      {isLoading && <StartupLoader overlay message={loadingMessage} />}
+      {isLoading && (
+        <StartupLoader overlay message={loadingMessage} />
+      )}
+
       <div className="shrink-0 px-2 py-2">
-        <h2 className="text-2xl font-semibold text-slate-900">Flow Runs</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <h2 className="text-2xl font-semibold text-foreground">Flow Runs</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Review recent flow executions, their duration, and current status.
         </p>
       </div>
@@ -189,57 +172,48 @@ function FlowRuns() {
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search flows or run IDs..."
           aria-label="Search flows or run IDs"
-          className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-64"
+          className="h-10 w-full min-w-0 rounded-xl border border-border bg-card/80 px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 sm:w-64"
         />
 
-        <select
-          aria-label="Filter by status"
+        <FilterSelect
+          label="Filter by status"
           value={statusFilter}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === "All" || statuses.some((status) => status === value)) {
-              setStatusFilter(value);
-            }
+          onChange={(val) => {
+            if (val === "All" || statuses.some((s) => s === val))
+              setStatusFilter(val);
           }}
-          className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-44"
-        >
-          <option value="All">All statuses</option>
-          {statuses.map((status) => (
-            <option key={status} value={status}>
-              {status}
-            </option>
-          ))}
-        </select>
+          options={[
+            { label: "All statuses", value: "All" },
+            ...statuses.map((s) => ({ label: s, value: s })),
+          ]}
+          width="sm:w-44"
+        />
 
-        <select
-          aria-label="Filter by deployment"
+        <FilterSelect
+          label="Filter by deployment"
           value={deploymentFilter}
-          onChange={(event) => setDeploymentFilter(event.target.value)}
-          className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-56"
-        >
-          <option value="All">All deployments</option>
-          {flowNames.map((flowName) => (
-            <option key={flowName} value={flowName}>
-                {flowName}
-            </option>
-          ))}
-        </select>
+          onChange={setDeploymentFilter}
+          options={[
+            { label: "All deployments", value: "All" },
+            ...flowNames.map((n) => ({ label: n, value: n })),
+          ]}
+          width="sm:w-56"
+        />
 
-        <select
-          aria-label="Filter by time range"
+        <FilterSelect
+          label="Filter by time range"
           value={timeRange}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === "24h" || value === "7d" || value === "30d") {
-              setTimeRange(value);
-            }
+          onChange={(val) => {
+            if (val === "24h" || val === "7d" || val === "30d")
+              setTimeRange(val);
           }}
-          className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-36"
-        >
-          <option value="24h">Last 24 hours</option>
-          <option value="7d">Last 7 days</option>
-          <option value="30d">Last 30 days</option>
-        </select>
+          options={[
+            { label: "Last 24 hours", value: "24h" },
+            { label: "Last 7 days",   value: "7d"  },
+            { label: "Last 30 days",  value: "30d" },
+          ]}
+          width="sm:w-36"
+        />
 
         <button
           type="button"
@@ -252,8 +226,8 @@ function FlowRuns() {
           }}
           className={`inline-flex h-9 w-full items-center justify-center gap-2 rounded-2xl border px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-100 sm:w-auto ${
             hasActiveFilters
-              ? "cursor-pointer border-slate-200 bg-white/80 text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-              : "cursor-not-allowed border-slate-200/60 bg-slate-100/60 text-slate-400 opacity-60"
+              ? "cursor-pointer border-border bg-card/80 text-muted-foreground hover:border-blue-300 hover:bg-accent hover:text-foreground"
+              : "cursor-not-allowed border-border/60 bg-muted/60 text-muted-foreground opacity-60"
           }`}
           aria-label="Clear all filters"
           title="Clear all filters"
@@ -265,9 +239,7 @@ function FlowRuns() {
 
       <section
         aria-busy={isLoading}
-        className={`[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible h-[600px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] w-full shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-white/50 shadow-[0_8px_24px_rgba(30,64,110,0.08)] backdrop-blur-xl transition-all duration-500 ease-out ${
-          isLoading ? "translate-x-4 opacity-40" : "translate-x-0 opacity-100"
-        }`}
+        className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible h-[600px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] w-full shrink-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_24px_rgba(30,64,110,0.08)]"
       >
         <div className="h-full overflow-y-auto overflow-x-hidden max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Table className="w-full table-fixed max-md:min-w-[760px]">
@@ -283,7 +255,7 @@ function FlowRuns() {
                 ].map((heading) => (
                   <TableHead
                     key={heading}
-                    className="sticky top-0 z-10 h-10 bg-slate-200 px-2 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 backdrop-blur-md sm:px-4"
+                    className="sticky top-0 z-10 h-10 bg-muted px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4"
                   >
                     {heading}
                   </TableHead>
@@ -292,34 +264,27 @@ function FlowRuns() {
             </TableHeader>
 
             <TableBody>
-              {isLoading ? (
+              {error ? (
                 <TableRow>
                   <TableCell
                     colSpan={6}
-                    className="h-40"
-                    aria-hidden="true"
-                  />
-                </TableRow>
-              ) : error ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="h-40 text-center text-sm text-red-600"
+                    className="h-40 text-center text-sm text-destructive"
                     role="alert"
                   >
                     {error}
                   </TableCell>
                 </TableRow>
               ) : filteredFlowRuns.length > 0 ? (
-                filteredFlowRuns.map((run) => {
-                  const flowName = run.flow_name ?? "Unknown flow";
-                  const runStatus = getFlowRunStatus(run);
-                  const startTime = formatTimestamp(
-                    run.start_time ?? run.expected_start_time ?? run.created,
-                  );
-                  const duration = formatDuration(run.total_run_time);
+                filteredFlowRuns.map(
+                  ({
+                    run,
+                    runStatus,
+                    formattedStartTime: startTime,
+                    formattedDuration: duration,
+                  }) => {
+                    const flowName = run.flow_name ?? "Unknown flow";
 
-                  return (
+                    return (
                     <TableRow
                       key={run.id}
                       onClick={() => openFlowRun(run.id)}
@@ -330,28 +295,28 @@ function FlowRuns() {
                         }
                       }}
                       tabIndex={0}
-                      className="cursor-pointer border-b border-slate-300/30 transition-colors hover:bg-[#e8f0fd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 last:border-b-0"
+                      className="cursor-pointer border-b border-border/50 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 last:border-b-0"
                     >
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-slate-700 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-foreground sm:px-4"
                         title={flowName}
                       >
                         {flowName}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-slate-600 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-muted-foreground sm:px-4"
                         title={run.id}
                       >
                         {run.id}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-slate-600 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
                         title={startTime}
                       >
                         {startTime}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-slate-600 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
                         title={duration}
                       >
                         {duration}
@@ -367,7 +332,7 @@ function FlowRuns() {
                             openFlowRun(run.id);
                           }}
                           aria-label={`Inspect ${flowName} run ${run.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card/80 px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-blue-300 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
                         >
                           <Eye size={14} aria-hidden="true" />
                           Inspect
@@ -380,7 +345,7 @@ function FlowRuns() {
                 <TableRow>
                   <TableCell
                     colSpan={6}
-                    className="h-40 text-center text-sm text-slate-500"
+                    className="h-40 text-center text-sm text-muted-foreground"
                   >
                     No flow runs found.
                   </TableCell>
@@ -392,7 +357,7 @@ function FlowRuns() {
       </section>
 
       <div className="mt-3 flex shrink-0 items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           Showing {filteredFlowRuns.length} of {flowRuns.length} flow runs
         </p>
         <div className="flex gap-2">
@@ -407,7 +372,7 @@ function FlowRuns() {
                 Math.max(0, currentOffset - PAGE_SIZE),
               );
             }}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             Newer
           </button>
@@ -420,7 +385,7 @@ function FlowRuns() {
               setIsLoading(true);
               setOffset((currentOffset) => currentOffset + PAGE_SIZE);
             }}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             Older
           </button>

@@ -5,10 +5,10 @@ export const statusStyles = {
   Failed: "border-red-200 bg-red-200/20 text-red-700",
 }
 
-export const deploymentStatusStyles: Record<string, string> = {
+export const deploymentStatusStyles = {
   ready: "border-emerald-200 bg-emerald-200/20 text-emerald-700",
   paused: "border-violet-200 bg-violet-200/20 text-violet-700",
-  "not ready": "border-red-200 bg-red-200/20 text-red-700",
+  not_ready : "border-red-200 bg-red-200/20 text-red-700",
   disabled: "border-slate-200 bg-slate-200/20 text-slate-700",
   unknown: "border-slate-200 bg-slate-200/20 text-slate-700",
 };

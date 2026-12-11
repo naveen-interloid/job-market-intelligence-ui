@@ -5,58 +5,12 @@ import ExecutionActivityHeatmap from "../components/ExecutionActivityHeatmap";
 import SourceWiseIngestion from "../components/SourceWiseIngestion";
 import RunStatusChart from "../components/RunStatusChart";
 import FlowRunsChart from "../components/FlowRunsChart";
-import StartupLoader from "../components/StartupLoader";
 import { getPrefectFlowRuns } from "../services/prefect";
 import type { PrefectFlowRun } from "../types/prefect";
 import { getDashboardRunStatus } from "../utils/prefectRuns";
+import { formatDuration } from "../utils/formatters";
 
 const RECENT_RUN_LIMIT = 100;
-const PREVIEW_LOADED_AT = Date.now();
-const dashboardPreviewRuns = createDashboardPreviewRuns(PREVIEW_LOADED_AT);
-
-function createDashboardPreviewRuns(now: number): PrefectFlowRun[] {
-  const previewStates = [
-    { type: "COMPLETED", name: "Completed", duration: 142 },
-    { type: "COMPLETED", name: "Completed", duration: 98 },
-    { type: "FAILED", name: "Failed", duration: 73 },
-    { type: "RUNNING", name: "Running", duration: 45 },
-    { type: "SCHEDULED", name: "Scheduled", duration: 0 },
-    { type: "COMPLETED", name: "Completed", duration: 186 },
-    { type: "COMPLETED", name: "Completed", duration: 115 },
-    { type: "COMPLETED", name: "Completed", duration: 91 },
-    { type: "FAILED", name: "Failed", duration: 61 },
-    { type: "COMPLETED", name: "Completed", duration: 128 },
-    { type: "RUNNING", name: "Running", duration: 38 },
-    { type: "SCHEDULED", name: "Scheduled", duration: 0 },
-  ];
-  const previewFlows = [
-    { id: "flow-1", name: "remoteok-ingestion" },
-    { id: "flow-2", name: "himalayas-ingestion" },
-    { id: "flow-3", name: "source-dispatcher" },
-    { id: "flow-4", name: "python-jobs-ingestion" },
-  ];
-
-  return previewStates.map((state, index) => {
-    const flow = previewFlows[index % previewFlows.length];
-    const startTime = new Date(
-      now - (index * 7 + (index % 4) * 2) * 60 * 60 * 1000,
-    ).toISOString();
-
-    return {
-      id: `preview-run-${index + 1}`,
-      name: `${flow.name}-preview`,
-      flow_id: flow.id,
-      flow_name: flow.name,
-      start_time: startTime,
-      end_time: null,
-      expected_start_time: startTime,
-      created: startTime,
-      total_run_time: state.duration,
-      state_type: state.type,
-      state_name: state.name,
-    };
-  });
-}
 
 function Dashboard() {
   const [flowRuns, setFlowRuns] = useState<PrefectFlowRun[]>([]);
@@ -64,12 +18,11 @@ function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
-  const displayedRuns =
-    isLoading && flowRuns.length === 0 ? dashboardPreviewRuns : flowRuns;
-  const displayedLoadedAt = loadedAt ?? PREVIEW_LOADED_AT;
 
   useEffect(() => {
     let active = true;
+
+    setIsLoading(true);
 
     getPrefectFlowRuns(0, RECENT_RUN_LIMIT)
       .then(({ flowRuns: recentRuns }) => {
@@ -95,6 +48,8 @@ function Dashboard() {
   }, [retryToken]);
 
   const dashboardData = useMemo(() => {
+    if (isLoading || flowRuns.length === 0) return null;
+
     const counts = {
       Completed: 0,
       Failed: 0,
@@ -116,7 +71,7 @@ function Dashboard() {
     let durationTotal = 0;
     let durationCount = 0;
 
-    for (const run of displayedRuns) {
+    for (const run of flowRuns) {
       const status = getDashboardRunStatus(run);
       counts[status] += 1;
 
@@ -144,7 +99,7 @@ function Dashboard() {
 
     const terminalRuns = counts.Completed + counts.Failed;
     const kpis = {
-      recentRuns: displayedRuns.length.toLocaleString(),
+      recentRuns: flowRuns.length.toLocaleString(),
       flowsSeen: flowGroups.size.toLocaleString(),
       successfulRuns: counts.Completed.toLocaleString(),
       failedRuns: counts.Failed.toLocaleString(),
@@ -154,7 +109,7 @@ function Dashboard() {
           : "—",
       averageDuration:
         durationCount > 0
-          ? formatDuration(durationTotal / durationCount)
+          ? formatDuration(durationTotal / durationCount, 0)
           : "—",
     };
 
@@ -182,62 +137,53 @@ function Dashboard() {
       .slice(0, 8);
 
     return { kpis, statusData, flowData };
-  }, [displayedRuns]);
+  }, [flowRuns, isLoading]);
 
   return (
-    <>
-      {isLoading && <StartupLoader overlay message="Loading dashboard..." />}
-      <main
-        className={`h-full space-y-2 overflow-x-hidden overflow-y-auto pb-8 transition-opacity duration-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-          isLoading ? "opacity-35" : ""
-        }`}
-      >
-        {error && (
-          <div
-            className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700"
-            role="alert"
+    <main
+      aria-busy={isLoading}
+      className="h-full space-y-2 overflow-x-hidden overflow-y-auto pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {error && (
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700"
+          role="alert"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setRetryToken((value) => value + 1);
+            }}
+            className="shrink-0 font-medium underline underline-offset-2"
           >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setIsLoading(true);
-                setError(null);
-                setRetryToken((value) => value + 1);
-              }}
-              className="shrink-0 font-medium underline underline-offset-2"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-        <OverviewKpiCards data={dashboardData.kpis} />
+            Retry
+          </button>
+        </div>
+      )}
 
-        <section className="mb-3 grid min-h-[390px] grid-cols-1 gap-3 xl:h-[390px] xl:grid-cols-2">
-          <SourceWiseIngestion data={dashboardData.flowData} />
-          <RunStatusChart data={dashboardData.statusData} />
-        </section>
+      <OverviewKpiCards data={dashboardData?.kpis ?? null} isLoading={isLoading} />
 
-        <section className="mb-10 grid min-h-[380px] grid-cols-1 gap-3 xl:h-[380px] xl:grid-cols-2">
-          <FlowRunsChart
-            flowRuns={displayedRuns}
-            loadedAt={displayedLoadedAt}
-          />
-          <ExecutionActivityHeatmap
-            flowRuns={displayedRuns}
-            loadedAt={displayedLoadedAt}
-          />
-        </section>
-      </main>
-    </>
+      <section className="mb-3 grid min-h-[390px] grid-cols-1 gap-3 xl:h-[390px] xl:grid-cols-2">
+        <SourceWiseIngestion data={dashboardData?.flowData ?? []} isLoading={isLoading} />
+        <RunStatusChart data={dashboardData?.statusData ?? []} isLoading={isLoading} />
+      </section>
+
+      <section className="mb-10 grid min-h-[380px] grid-cols-1 gap-3 xl:h-[380px] xl:grid-cols-2">
+        <FlowRunsChart
+          flowRuns={flowRuns}
+          loadedAt={loadedAt ?? Date.now()}
+          isLoading={isLoading}
+        />
+        <ExecutionActivityHeatmap
+          flowRuns={flowRuns}
+          loadedAt={loadedAt ?? Date.now()}
+          isLoading={isLoading}
+        />
+      </section>
+    </main>
   );
-}
-
-function formatDuration(seconds: number): string {
-  if (seconds < 60) return `${Math.round(seconds)}s`;
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.round(seconds % 60);
-  return `${minutes}m ${remainingSeconds}s`;
 }
 
 export default Dashboard;

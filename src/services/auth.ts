@@ -1,14 +1,26 @@
 import type { UserResponse } from "../types/auth.ts";
 import { apiRequest } from "../services/app.ts";
 
+let pendingUserRequest: Promise<UserResponse> | null = null;
 
 export function getCurrentUser(): Promise<UserResponse> {
-  return apiRequest<UserResponse>("/auth/me");
+  if (!pendingUserRequest) {
+    pendingUserRequest = apiRequest<UserResponse>("/auth/me").finally(() => {
+      pendingUserRequest = null;
+    });
+  }
+
+  return pendingUserRequest;
 }
 
+export function prefetchCurrentUser(): void {
+  void getCurrentUser().catch(() => {
+  });
+}
 
-export async function logout():Promise<void> {
-    await apiRequest("/auth/logout", {
+export async function logout(): Promise<void> {
+  pendingUserRequest = null;
+  await apiRequest("/auth/logout", {
     method: "POST",
   });
 }

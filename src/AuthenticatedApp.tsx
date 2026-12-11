@@ -1,36 +1,37 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
-import {
-  Navigate,
-  Outlet,
-  Route,
-  Routes,
-  useNavigate,
-} from "react-router-dom";
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 
 import { logout } from "./services/auth";
 import { ApiError } from "./services/app";
 import type { UserResponse } from "./types/auth";
+import { routeLoaders } from "./routePreload";
+import { Navigate, ParamsProvider } from "./router";
+import { useLocation, useNavigate } from "./routerContext";
 import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 import StartupLoader from "./components/StartupLoader";
-import SignOutConfirmation from "./components/SignOutConfirmation";
 import AuthCheck from "./components/AuthCheck";
 
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Deployment = lazy(() => import("./pages/Deployment"));
-const FlowRuns = lazy(() => import("./pages/FlowRuns"));
-const ExecutionLogs = lazy(() => import("./pages/ExecutionLogs"));
-const FlowRunInspect = lazy(() => import("./pages/FlowRunInspect"));
-const TaskRuns = lazy(() => import("./pages/TaskRuns"));
+const SignOutConfirmation = lazy(
+  () => import("./components/SignOutConfirmation"),
+);
+
+const Dashboard = lazy(routeLoaders.dashboard);
+const Deployment = lazy(routeLoaders.deployments);
+const FlowRuns = lazy(routeLoaders.flowRuns);
+const ExecutionLogs = lazy(routeLoaders.executionLogs);
+const FlowRunInspect = lazy(routeLoaders.flowRunInspect);
+const TaskRuns = lazy(routeLoaders.taskRuns);
 
 function AppLayout({
   userName = "User",
   userRole = "",
   lastSyncedAt = null,
+  children,
 }: {
   userName?: string;
   userRole?: string;
   lastSyncedAt?: string | null;
+  children: ReactNode;
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -39,7 +40,7 @@ function AppLayout({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const pathname = window.location.pathname;
+  const { pathname } = useLocation();
   const usesContainedScroll =
     pathname === "/dashboard" ||
     pathname === "/flow-runs" ||
@@ -58,10 +59,21 @@ function AppLayout({
     userRole.trim().toLowerCase(),
   );
 
-  const openSignOutConfirmation = () => {
+  const openSignOutConfirmation = useCallback(() => {
     setSignOutError(null);
     setIsSignOutConfirmationOpen(true);
-  };
+  }, []);
+
+  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
+  const toggleSidebarCollapse = useCallback(
+    () => setIsSidebarCollapsed((previous) => !previous),
+    [],
+  );
+  const toggleSidebarOpen = useCallback(
+    () => setIsSidebarOpen((previous) => !previous),
+    [],
+  );
+  const handleAdminClick = useCallback(() => navigate("/admin"), [navigate]);
 
   const confirmSignOut = async () => {
     setIsSigningOut(true);
@@ -99,8 +111,8 @@ function AppLayout({
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         isAdmin={isAdmin}
-        onClose={() => setIsSidebarOpen(false)}
-        onToggleCollapse={() => setIsSidebarCollapsed((previous) => !previous)}
+        onClose={closeSidebar}
+        onToggleCollapse={toggleSidebarCollapse}
         onSignOut={openSignOutConfirmation}
         isOpen={isSidebarOpen}
       />
@@ -118,10 +130,10 @@ function AppLayout({
               userName={userName}
               userRole={userRole}
               lastSyncedAt={lastSyncedAt}
-              onAdminClick={() => navigate("/admin")}
+              onAdminClick={handleAdminClick}
               onSignOut={openSignOutConfirmation}
               isMenuOpen={isSidebarOpen}
-              onMenuClick={() => setIsSidebarOpen((previous) => !previous)}
+              onMenuClick={toggleSidebarOpen}
             />
           </div>
         </div>
@@ -135,93 +147,107 @@ function AppLayout({
                 : ""
           }`}
         >
-          <Outlet />
+          {children}
         </div>
       </div>
-      <SignOutConfirmation
-        isOpen={isSignOutConfirmationOpen}
-        isBusy={isSigningOut}
-        error={signOutError}
-        onCancel={() => {
-          setSignOutError(null);
-          setIsSignOutConfirmationOpen(false);
-        }}
-        onConfirm={() => void confirmSignOut()}
-      />
+      {isSignOutConfirmationOpen && (
+        <Suspense fallback={null}>
+          <SignOutConfirmation
+            isOpen={isSignOutConfirmationOpen}
+            isBusy={isSigningOut}
+            error={signOutError}
+            onCancel={() => {
+              setSignOutError(null);
+              setIsSignOutConfirmationOpen(false);
+            }}
+            onConfirm={() => void confirmSignOut()}
+          />
+        </Suspense>
+      )}
     </div>
   );
+}
+
+function AuthenticatedRoutes() {
+  const { pathname } = useLocation();
+  const flowRunMatch = pathname.match(/^\/flow-runs\/([^/]+)\/?$/);
+
+  if (pathname === "/dashboard") {
+    return (
+      <SuspendedPage title="dashboard">
+        <Dashboard />
+      </SuspendedPage>
+    );
+  }
+
+  if (flowRunMatch) {
+    let decodedRunId: string;
+    try {
+      decodedRunId = decodeURIComponent(flowRunMatch[1]);
+    } catch {
+      decodedRunId = flowRunMatch[1];
+    }
+
+    return (
+      <ParamsProvider params={{ runId: decodedRunId }}>
+        <SuspendedPage title="flow run details">
+          <FlowRunInspect />
+        </SuspendedPage>
+      </ParamsProvider>
+    );
+  }
+
+  if (pathname === "/flow-runs") {
+    return (
+      <SuspendedPage title="flow runs">
+        <FlowRuns />
+      </SuspendedPage>
+    );
+  }
+
+  if (pathname === "/task-monitor") {
+    return (
+      <SuspendedPage title="task runs">
+        <TaskRuns />
+      </SuspendedPage>
+    );
+  }
+
+  if (pathname === "/deployments") {
+    return (
+      <SuspendedPage title="deployments">
+        <Deployment />
+      </SuspendedPage>
+    );
+  }
+
+  if (pathname === "/execution-logs") {
+    return (
+      <SuspendedPage title="execution logs">
+        <ExecutionLogs />
+      </SuspendedPage>
+    );
+  }
+
+  return <Navigate to="/dashboard" replace />;
 }
 
 function AuthenticatedApp() {
   return (
     <AuthCheck>
       {(user: UserResponse["user"]) => (
-        <Routes>
-          <Route
-            element={
-              <AppLayout
-                userName={user.preferred_username}
-                userRole={
-                  user.role ??
-                  user.roles?.find((role) =>
-                    ["admin", "administrator"].includes(role.toLowerCase()),
-                  ) ??
-                  ""
-                }
-              />
-            }
-          >
-            <Route
-              path="/dashboard"
-              element={
-                <SuspendedPage title="dashboard">
-                  <Dashboard />
-                </SuspendedPage>
-              }
-            />
-            <Route
-              path="/flow-runs/:runId"
-              element={
-                <SuspendedPage title="flow run details">
-                  <FlowRunInspect />
-                </SuspendedPage>
-              }
-            />
-            <Route
-              path="/flow-runs"
-              element={
-                <SuspendedPage title="flow runs">
-                  <FlowRuns />
-                </SuspendedPage>
-              }
-            />
-            <Route
-              path="/task-monitor"
-              element={
-                <SuspendedPage title="task runs">
-                  <TaskRuns />
-                </SuspendedPage>
-              }
-            />
-            <Route
-              path="/deployments"
-              element={
-                <SuspendedPage title="deployments">
-                  <Deployment />
-                </SuspendedPage>
-              }
-            />
-            <Route
-              path="/execution-logs"
-              element={
-                <SuspendedPage title="execution logs">
-                  <ExecutionLogs />
-                </SuspendedPage>
-              }
-            />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Route>
-        </Routes>
+        <AppLayout
+          userName={user.preferred_username}
+          userRole={
+            user.role ??
+            user.roles?.find((role) =>
+              ["admin", "administrator"].includes(role.toLowerCase()),
+            ) ??
+            ""
+          }
+        >
+          <AuthenticatedRoutes />
+        </AppLayout>
       )}
     </AuthCheck>
   );

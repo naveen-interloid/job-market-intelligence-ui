@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { LogOut } from "lucide-react";
+import { LogOut } from "./icons";
 
 function SignOutConfirmation({
   isOpen,

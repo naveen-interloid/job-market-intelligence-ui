@@ -1,7 +1,2 @@
 User-agent: *
-Disallow: /dashboard
-Disallow: /flow-runs
-Disallow: /task-monitor
-Disallow: /deployments
-Disallow: /execution-logs
-Disallow: /admin
+Allow: /

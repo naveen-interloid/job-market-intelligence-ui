@@ -1,9 +1,50 @@
+import { memo } from "react";
 import type { RunStatusCount } from "../types/dashboard";
 
 const radius = 72;
 const circumference = 2 * Math.PI * radius;
 
-function RunStatusChart({ data }: { data: RunStatusCount[] }) {
+function RunStatusChartSkeleton() {
+  return (
+    <article className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="mb-4 shrink-0 space-y-2">
+        <div className="h-4 w-32 rounded-md bg-muted animate-pulse" />
+        <div className="h-3 w-48 rounded-md bg-muted animate-pulse" />
+      </div>
+      <div className="shrink-0 border-t border-border" />
+      <div className="relative mx-auto flex h-[220px] w-full max-w-[280px] shrink-0 items-center justify-center">
+        {/* donut ring */}
+        <div className="h-[180px] w-[180px] rounded-full border-[22px] border-muted animate-pulse" />
+        {/* centre text */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5">
+          <div className="h-7 w-10 rounded-md bg-muted animate-pulse" />
+          <div className="h-3 w-16 rounded-md bg-muted animate-pulse" />
+        </div>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="h-2.5 w-2.5 shrink-0 rounded-sm bg-muted animate-pulse" />
+              <div className="h-3 w-16 rounded-md bg-muted animate-pulse" />
+            </div>
+            <div className="h-3 w-6 rounded-md bg-muted animate-pulse" />
+          </div>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+function RunStatusChart({
+  data,
+  isLoading,
+}: {
+  data: RunStatusCount[];
+  isLoading: boolean;
+}) {
+  if (isLoading) return <RunStatusChartSkeleton />;
+
   const totalRuns = data.reduce((total, item) => total + item.count, 0);
   const segments = data.map((item, index) => ({
     item,
@@ -103,4 +144,4 @@ function RunStatusChart({ data }: { data: RunStatusCount[] }) {
   );
 }
 
-export default RunStatusChart;
+export default memo(RunStatusChart);

@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 
 import type { PrefectFlowRun } from "../types/prefect";
+import { formatUtcWeekday } from "../utils/formatters";
 import {
   getDashboardRunStatus,
   getDashboardRunTimestamp,
@@ -31,12 +32,33 @@ function getPath(points: Array<{ x: number; y: number }>): string {
     .join(" ");
 }
 
+function FlowRunsChartSkeleton() {
+  return (
+    <article className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="mb-5 flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div className="space-y-2">
+          <div className="h-4 w-36 rounded-md bg-muted animate-pulse" />
+          <div className="h-3 w-56 rounded-md bg-muted animate-pulse" />
+        </div>
+        <div className="h-9 w-44 rounded-lg bg-muted animate-pulse" />
+      </div>
+      <div className="h-[280px] w-full rounded-xl bg-muted animate-pulse" />
+      <div className="mt-4 flex shrink-0 justify-center gap-8">
+        <div className="h-3 w-20 rounded-md bg-muted animate-pulse" />
+        <div className="h-3 w-16 rounded-md bg-muted animate-pulse" />
+      </div>
+    </article>
+  );
+}
+
 function FlowRunsChart({
   flowRuns,
   loadedAt,
+  isLoading,
 }: {
   flowRuns: PrefectFlowRun[];
   loadedAt: number;
+  isLoading: boolean;
 }) {
   const [timeRange, setTimeRange] = useState<TimeRange>("7d");
 
@@ -58,10 +80,7 @@ function FlowRunsChart({
         const day = new Date(loadedAt);
         day.setUTCHours(0, 0, 0, 0);
         day.setUTCDate(day.getUTCDate() - (bucketCount - index - 1));
-        data[index].day = new Intl.DateTimeFormat(undefined, {
-          weekday: "short",
-          timeZone: "UTC",
-        }).format(day);
+        data[index].day = formatUtcWeekday(day);
       }
     }
 
@@ -81,7 +100,10 @@ function FlowRunsChart({
 
       let bucketIndex: number;
       if (timeRange === "24h") {
-        bucketIndex = Math.min(4, Math.floor((24 * 60 * 60 * 1000 - age) / (6 * 60 * 60 * 1000)));
+        bucketIndex = Math.min(
+          4,
+          Math.floor((24 * 60 * 60 * 1000 - age) / (6 * 60 * 60 * 1000)),
+        );
       } else if (timeRange === "7d") {
         const runDay = new Date(timestamp);
         runDay.setUTCHours(0, 0, 0, 0);
@@ -92,8 +114,7 @@ function FlowRunsChart({
         bucketIndex = Math.min(
           3,
           Math.floor(
-            (rangeMilliseconds["30d"] - age) /
-              (7 * 24 * 60 * 60 * 1000),
+            (rangeMilliseconds["30d"] - age) / (7 * 24 * 60 * 60 * 1000),
           ),
         );
       }
@@ -105,6 +126,8 @@ function FlowRunsChart({
 
     return data;
   }, [flowRuns, loadedAt, timeRange]);
+
+  if (isLoading) return <FlowRunsChartSkeleton />;
 
   const width = 640;
   const height = 250;
@@ -174,17 +197,30 @@ function FlowRunsChart({
           aria-label={`Successful and failed flow runs over ${timeRange}.`}
         >
           <defs>
-            <linearGradient id="successful-area-fill" x1="0" x2="0" y1="0" y2="1">
+            <linearGradient
+              id="successful-area-fill"
+              x1="0"
+              x2="0"
+              y1="0"
+              y2="1"
+            >
               <stop offset="0%" stopColor="#16a34a" stopOpacity="0.18" />
               <stop offset="100%" stopColor="#16a34a" stopOpacity="0.01" />
             </linearGradient>
-            <linearGradient id="failed-area-fill" x1="0" x2="0" y1="0" y2="1">
+            <linearGradient
+              id="failed-area-fill"
+              x1="0"
+              x2="0"
+              y1="0"
+              y2="1"
+            >
               <stop offset="0%" stopColor="#dc2626" stopOpacity="0.14" />
               <stop offset="100%" stopColor="#dc2626" stopOpacity="0.01" />
             </linearGradient>
           </defs>
           {yTicks.map((tick, index) => {
-            const y = padding.top + chartHeight - (tick / maximum) * chartHeight;
+            const y =
+              padding.top + chartHeight - (tick / maximum) * chartHeight;
             return (
               <g key={`${tick}-${index}`}>
                 <line
@@ -288,4 +324,4 @@ function FlowRunsChart({
   );
 }
 
-export default FlowRunsChart;
+export default memo(FlowRunsChart);

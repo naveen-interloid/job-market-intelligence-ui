@@ -1,46 +1,59 @@
 import { lazy, Suspense } from "react";
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-} from "react-router-dom";
 
+import AuthenticatedApp from "./AuthenticatedApp";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import StartupLoader from "./components/StartupLoader";
+import { Navigate, RouterProvider } from "./router";
+import { useIsNavigating, useLocation } from "./routerContext";
 
 const Login = lazy(() => import("./pages/Login"));
-const AuthenticatedApp = lazy(() => import("./AuthenticatedApp"));
+
+function AppRoutes() {
+  const { pathname } = useLocation();
+  const isNavigating = useIsNavigating();
+  const pageName = pathname.startsWith("/flow-runs/")
+    ? "flow run details"
+    : pathname === "/dashboard" || pathname === "/"
+      ? "dashboard"
+      : pathname
+          .slice(1)
+          .replaceAll("-", " ")
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+  if (pathname === "/login") {
+    return (
+      <>
+        <Suspense fallback={<StartupLoader message="Loading login..." />}>
+          <Login />
+        </Suspense>
+        {isNavigating && (
+          <StartupLoader overlay message={`Opening ${pageName}...`} />
+        )}
+      </>
+    );
+  }
+
+  if (pathname === "/") {
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <>
+      <AuthenticatedApp />
+      {isNavigating && (
+        <StartupLoader overlay message={`Opening ${pageName}...`} />
+      )}
+    </>
+  );
+}
 
 function App() {
   return (
-    <BrowserRouter>
+    <RouterProvider>
       <AppErrorBoundary>
-        <Routes>
-          <Route
-            path="/login"
-            element={
-              <Suspense fallback={<StartupLoader message="Loading login..." />}>
-                <Login />
-              </Suspense>
-            }
-          />
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route
-            path="/*"
-            element={
-              <Suspense
-                fallback={
-                  <StartupLoader message="Checking authentication..." />
-                }
-              >
-                <AuthenticatedApp />
-              </Suspense>
-            }
-          />
-        </Routes>
+        <AppRoutes />
       </AppErrorBoundary>
-    </BrowserRouter>
+    </RouterProvider>
   );
 }
 

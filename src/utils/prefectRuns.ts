@@ -1,4 +1,5 @@
-import type { PrefectFlowRun } from "../types/prefect";
+import type { PrefectFlowRun, PrefectTaskRun } from "../types/prefect";
+import { statusStyles } from "../styles/StatusStyle";
 
 export type DashboardRunStatus =
   | "Completed"
@@ -7,7 +8,7 @@ export type DashboardRunStatus =
   | "Scheduled"
   | "Other";
 
-export function getDashboardRunStatus(run: PrefectFlowRun): DashboardRunStatus {
+export function getFlowRunStatusLabel(run: PrefectFlowRun): string {
   switch (run.state_type?.toUpperCase()) {
     case "COMPLETED":
       return "Completed";
@@ -20,7 +21,43 @@ export function getDashboardRunStatus(run: PrefectFlowRun): DashboardRunStatus {
     case "SCHEDULED":
       return "Scheduled";
     default:
-      return "Other";
+      return run.state_name ?? "Unknown";
+  }
+}
+
+export function getDashboardRunStatus(run: PrefectFlowRun): DashboardRunStatus {
+  const status = getFlowRunStatusLabel(run);
+  return status === "Completed" ||
+    status === "Failed" ||
+    status === "Running" ||
+    status === "Scheduled"
+    ? status
+    : "Other";
+}
+
+export function getTaskStatus(task: PrefectTaskRun): string {
+  if (task.state_name) return task.state_name;
+  const state = task.state_type;
+  if (!state) return "Unknown";
+  return state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+}
+
+export function getTaskStatusStyle(status: string): string {
+  switch (status.toLowerCase()) {
+    case "running":
+      return statusStyles.Running;
+    case "scheduled":
+    case "pending":
+      return statusStyles.Scheduled;
+    case "completed":
+    case "succeeded":
+      return statusStyles.Completed;
+    case "failed":
+    case "crashed":
+    case "cancelled":
+      return statusStyles.Failed;
+    default:
+      return "border-slate-200 bg-slate-200/20 text-slate-700";
   }
 }
 

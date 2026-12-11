@@ -1,6 +1,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "../router";
 import { getCurrentUser } from "../services/auth";
 import { ApiError } from "../services/app";
 import type { UserResponse } from "../types/auth";

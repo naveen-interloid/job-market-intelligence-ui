@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { AppIcon } from "../components/icons";
 
 export interface DashboardKpis {
   recentRuns: string;
@@ -13,7 +13,7 @@ export interface KpiItem {
   label: string;
   value: string;
   description: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   color: string;
   descriptionColor: string;
 }

@@ -1,4 +1,5 @@
 
+import { memo } from "react";
 import {
   Activity,
   Box,
@@ -9,9 +10,10 @@ import {
   Terminal,
   PanelLeftClose,
   PanelLeftOpen,
-} from "lucide-react";
+} from "./icons";
 
-import { NavLink } from "react-router-dom";
+import { NavLink } from "../router";
+import { preloadRoute } from "../routePreload";
 import type { SidebarProps } from "../types/components";
 
 function Sidebar({
@@ -50,12 +52,11 @@ function Sidebar({
     },
   ];
 
-  // Common navigation item styling
   const getNavLinkClass = (isActive: boolean) => `
     mb-0 group relative flex min-h-[40px] w-full shrink-0
     items-center gap-3 whitespace-nowrap
     rounded-full px-3 text-[13px]
-    transition-all duration-200
+    transition-[background-color,color,box-shadow] duration-200
 
     ${
       isActive
@@ -73,14 +74,13 @@ function Sidebar({
     app-tooltip px-3.5 py-2
     text-xs font-medium
     opacity-0 invisible
-    transition-all duration-150
+    transition-[opacity,visibility] duration-150
     group-hover:opacity-100 group-hover:visible
     lg:block
   `;
 
   return (
     <>
-      {/* Mobile overlay */}
       {isOpen && (
         <button
           type="button"
@@ -90,14 +90,12 @@ function Sidebar({
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`
           fixed flex flex-col gap-3
           ${isOpen ? "z-[70]" : "z-50"}
           transition-[width,transform,opacity] duration-200 ease-in-out
 
-          /* Mobile */
           left-3 right-auto top-3
           w-[208px] max-h-[calc(100vh-24px)]
           ${
@@ -106,7 +104,6 @@ function Sidebar({
               : "-translate-y-3 opacity-0 pointer-events-none"
           }
 
-          /* Desktop */
           lg:left-3 lg:right-auto lg:top-1/2
           lg:z-50
           lg:-translate-y-1/2 lg:translate-x-0
@@ -115,17 +112,15 @@ function Sidebar({
           ${isCollapsed ? "lg:w-[62px]" : "lg:w-[208px]"}
         `}
       >
-        {/* Main navigation */}
         <div
           className={`
             flex flex-col
             ${isCollapsed ? "rounded-[28px]" : "rounded-[24px]"}
-            border border-white/70 bg-white/75
-            p-2 shadow-xl backdrop-blur-xl
-            dark:border-slate-700/70 dark:bg-slate-900/80
+            border border-white/70 bg-white/90
+            p-2 shadow-xl
+            dark:border-slate-700/70 dark:bg-slate-900/95
           `}
         >
-          {/* Collapse rail: desktop only */}
           <button
             type="button"
             onClick={onToggleCollapse}
@@ -154,7 +149,6 @@ function Sidebar({
             )}
           </button>
 
-          {/* Navigation items */}
           {navigationItems.map((item) => {
             const Icon = item.icon;
 
@@ -163,24 +157,23 @@ function Sidebar({
                 key={item.path}
                 to={item.path}
                 end={item.path === "/"}
+                onMouseEnter={() => preloadRoute(item.path)}
+                onFocus={() => preloadRoute(item.path)}
                 onClick={onClose}
                 className={({ isActive }) => getNavLinkClass(isActive)}
               >
                 <Icon size={18} strokeWidth={1.8} className="shrink-0" />
 
-                {/* Mobile: always show labels */}
                 <span className="flex-1 whitespace-nowrap lg:hidden">
                   {item.label}
                 </span>
 
-                {/* Desktop: hide labels when collapsed */}
                 {!isCollapsed && (
                   <span className="hidden flex-1 whitespace-nowrap lg:block">
                     {item.label}
                   </span>
                 )}
 
-                {/* Custom tooltip */}
                 {isCollapsed && (
                   <span className={tooltipClass}>{item.label}</span>
                 )}
@@ -189,17 +182,15 @@ function Sidebar({
           })}
         </div>
 
-        {/* Administration and actions */}
         <div
           className={`
             flex flex-col
             ${isCollapsed ? "rounded-[28px]" : "rounded-[24px]"}
-            border border-white/70 bg-white/75
-            p-2 shadow-xl backdrop-blur-xl
-            dark:border-slate-700/70 dark:bg-slate-900/80
+            border border-white/70 bg-white/90
+            p-2 shadow-xl
+            dark:border-slate-700/70 dark:bg-slate-900/95
           `}
         >
-          {/* Administration */}
           {isAdmin && (
             <NavLink
               to="/admin"
@@ -209,26 +200,22 @@ function Sidebar({
             >
               <Shield size={18} strokeWidth={1.8} className="shrink-0" />
 
-              {/* Mobile */}
               <span className="whitespace-nowrap lg:hidden">
                 Administration
               </span>
 
-              {/* Desktop */}
               {!isCollapsed && (
                 <span className="hidden whitespace-nowrap lg:block">
                   Administration
                 </span>
               )}
 
-              {/* Custom tooltip */}
               {isCollapsed && (
                 <span className={tooltipClass}>Administration</span>
               )}
             </NavLink>
           )}
 
-          {/* Sign out */}
           <button
             type="button"
             onClick={() => {
@@ -247,17 +234,14 @@ function Sidebar({
           >
             <LogOut size={18} strokeWidth={1.8} className="shrink-0" />
 
-            {/* Mobile */}
             <span className="whitespace-nowrap lg:hidden">Sign out</span>
 
-            {/* Desktop */}
             {!isCollapsed && (
               <span className="hidden whitespace-nowrap lg:block">
                 Sign out
               </span>
             )}
 
-            {/* Custom tooltip */}
             {isCollapsed && <span className={tooltipClass}>Sign out</span>}
           </button>
         </div>
@@ -266,4 +250,4 @@ function Sidebar({
   );
 }
 
-export default Sidebar;
+export default memo(Sidebar);

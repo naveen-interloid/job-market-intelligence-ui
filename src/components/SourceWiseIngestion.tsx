@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { FlowRunGroup } from "../types/dashboard";
 
 const series = [
@@ -8,7 +9,49 @@ const series = [
   { key: "other", label: "Other", color: "#94a3b8" },
 ] as const;
 
-function SourceWiseIngestion({ data }: { data: FlowRunGroup[] }) {
+function SourceWiseIngestionSkeleton() {
+  return (
+    <article className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
+        <div className="space-y-2">
+          <div className="h-4 w-40 rounded-md bg-muted animate-pulse" />
+          <div className="h-3 w-28 rounded-md bg-muted animate-pulse" />
+        </div>
+        <div className="h-6 w-16 rounded-full bg-muted animate-pulse" />
+      </div>
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-3 w-16 rounded-md bg-muted animate-pulse" />
+        ))}
+      </div>
+      <div className="min-h-0 flex-1 space-y-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="grid grid-cols-[minmax(88px,30%)_minmax(0,1fr)] items-center gap-3">
+            <div className="h-3 w-20 rounded-md bg-muted animate-pulse" />
+            <div className="h-[18px] w-full rounded-sm bg-muted animate-pulse" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex shrink-0 items-center justify-between border-t border-border pt-3">
+        <div className="space-y-1.5">
+          <div className="h-3 w-24 rounded-md bg-muted animate-pulse" />
+          <div className="h-4 w-10 rounded-md bg-muted animate-pulse" />
+        </div>
+        <div className="h-3 w-40 rounded-md bg-muted animate-pulse" />
+      </div>
+    </article>
+  );
+}
+
+function SourceWiseIngestion({
+  data,
+  isLoading,
+}: {
+  data: FlowRunGroup[];
+  isLoading: boolean;
+}) {
+  if (isLoading) return <SourceWiseIngestionSkeleton />;
+
   const completed = data.reduce((total, flow) => total + flow.successful, 0);
   const failed = data.reduce((total, flow) => total + flow.failed, 0);
   const running = data.reduce((total, flow) => total + flow.running, 0);
@@ -115,4 +158,4 @@ function SourceWiseIngestion({ data }: { data: FlowRunGroup[] }) {
   );
 }
 
-export default SourceWiseIngestion;
+export default memo(SourceWiseIngestion);

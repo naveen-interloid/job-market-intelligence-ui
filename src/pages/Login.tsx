@@ -1,4 +1,4 @@
-import { KeyRound } from "lucide-react";
+import { KeyRound } from "../components/icons";
 import { useEffect, useState } from "react";
 
 import jmi_logo from "../assets/images/jmi_logo.svg";
@@ -57,7 +57,15 @@ function Login() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-600">
             Welcome back
           </h1>
-          <img src={jmi_logo} alt="JMI Logo" className="w-32 h-32" />
+          <img
+            src={jmi_logo}
+            alt="JMI Logo"
+            width={128}
+            height={128}
+            decoding="async"
+            fetchPriority="high"
+            className="h-32 w-32"
+          />
         </div>
 
         <div className="mx-auto w-3/4 space-y-2">

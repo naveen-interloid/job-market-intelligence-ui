@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-import StartupLoader from "../components/StartupLoader";
 import {
   Table,
   TableBody,
@@ -11,14 +10,16 @@ import {
 } from "../components/ui/table";
 
 import { formatSchedules, getPrefectDeployments } from "../services/prefect";
-import {deploymentStatusStyles} from "../styles/StatusStyle"
+import { deploymentStatusStyles } from "../styles/StatusStyle";
 import type { PrefectDeployment } from "../types/prefect";
+import { formatShortTimestamp } from "../utils/formatters";
+import StartupLoader from "../components/StartupLoader";
 
 
 function DeploymentStatusBadge({ status }: { status: string }) {
   const style =
     deploymentStatusStyles[status.toLowerCase()] ??
-    "border-slate-200 bg-slate-200/20 text-slate-700";
+    "border-border bg-muted/40 text-foreground";
 
   return (
     <span
@@ -29,18 +30,6 @@ function DeploymentStatusBadge({ status }: { status: string }) {
       {status}
     </span>
   );
-}
-
-function formatUpdated(value: string | null): string {
-  if (!value) return "—";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
 }
 
 function Deployment() {
@@ -84,15 +73,21 @@ function Deployment() {
 
   return (
     <div className="w-full">
-      {isLoading && <StartupLoader overlay message="Loading deployments..." />}
+      {isLoading && (
+        <StartupLoader overlay message="Loading deployments…" />
+      )}
+
       <div className="px-2 py-2">
-        <h2 className="text-2xl font-semibold text-slate-900">Deployment</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <h2 className="text-2xl font-semibold text-foreground">Deployment</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           View and monitor your scheduled deployments and their current status.
         </p>
       </div>
 
-      <section className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible w-full overflow-hidden rounded-2xl border border-white/80 bg-white/50 shadow-[0_8px_24px_rgba(30,64,110,0.08)] backdrop-blur-xl">
+      <section
+        aria-busy={isLoading}
+        className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible w-full overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_24px_rgba(30,64,110,0.08)]"
+      >
         <div className="h-[650px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] overflow-y-auto overflow-x-hidden max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Table className="w-full table-fixed max-md:min-w-[900px]">
             <TableHeader>
@@ -100,7 +95,7 @@ function Deployment() {
                 {headings.map((heading) => (
                   <TableHead
                     key={heading}
-                    className="sticky top-0 z-10 h-10 bg-slate-200 px-2 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 backdrop-blur-md sm:px-4"
+                    className="sticky top-0 z-10 h-10 bg-muted px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4"
                   >
                     {heading}
                   </TableHead>
@@ -109,19 +104,11 @@ function Deployment() {
             </TableHeader>
 
             <TableBody>
-              {isLoading ? (
+              {error ? (
                 <TableRow>
                   <TableCell
                     colSpan={headings.length}
-                    className="h-40"
-                    aria-hidden="true"
-                  />
-                </TableRow>
-              ) : error ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={headings.length}
-                    className="h-40 text-center text-sm text-red-600"
+                    className="h-40 text-center text-sm text-destructive"
                     role="alert"
                   >
                     {error}
@@ -132,34 +119,34 @@ function Deployment() {
                   const status = deployment.paused
                     ? "Paused"
                     : (deployment.status ?? "Unknown");
-                  const updated = formatUpdated(deployment.updated);
+                  const updated = formatShortTimestamp(deployment.updated);
                   const schedule = formatSchedules(deployment.schedules);
 
                   return (
                     <TableRow
                       key={deployment.id}
-                      className="border-b border-slate-300/30 transition-colors hover:bg-[#e8f0fd] last:border-b-0"
+                      className="border-b border-border/50 transition-colors hover:bg-accent last:border-b-0"
                     >
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-slate-700 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-foreground sm:px-4"
                         title={deployment.name}
                       >
                         {deployment.name}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-slate-600 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-muted-foreground sm:px-4"
                         title={deployment.flow_id}
                       >
                         {deployment.flow_id}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-slate-600 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-muted-foreground sm:px-4"
                         title={schedule}
                       >
                         {schedule}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-slate-600 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
                         title={deployment.work_pool_name ?? "—"}
                       >
                         {deployment.work_pool_name ?? "—"}
@@ -168,7 +155,7 @@ function Deployment() {
                         <DeploymentStatusBadge status={status} />
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-slate-600 sm:px-4"
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
                         title={updated}
                       >
                         {updated}
@@ -180,7 +167,7 @@ function Deployment() {
                 <TableRow>
                   <TableCell
                     colSpan={headings.length}
-                    className="h-40 text-center text-sm text-slate-500"
+                    className="h-40 text-center text-sm text-muted-foreground"
                   >
                     No deployments found.
                   </TableCell>
@@ -192,7 +179,7 @@ function Deployment() {
       </section>
 
       {!isLoading && !error && (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-muted-foreground">
           Showing {deployments.length} deployments
         </p>
       )}

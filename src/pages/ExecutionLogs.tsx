@@ -8,10 +8,11 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import StartupLoader from "../components/StartupLoader";
 import { levelStyles } from "../styles/StatusStyle";
 import { getPrefectLogs } from "../services/prefect";
 import type { PrefectLog } from "../types/prefect";
+import { formatFullDateTime } from "../utils/formatters";
+import StartupLoader from "../components/StartupLoader";
 
 
 type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG";
@@ -71,17 +72,23 @@ function ExecutionLogs() {
 
   return (
     <div className="w-full">
-      {isLoading && <StartupLoader overlay message={loadingMessage} />}
+      {isLoading && (
+        <StartupLoader overlay message={loadingMessage} />
+      )}
+
       <div className="px-2 py-2">
-        <h2 className="text-2xl font-semibold text-slate-900">
+        <h2 className="text-2xl font-semibold text-foreground">
           Execution Logs
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Review messages and events recorded during flow executions.
         </p>
       </div>
 
-      <section className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible w-full overflow-hidden rounded-2xl border border-white/80 bg-white/50 shadow-[0_8px_24px_rgba(30,64,110,0.08)] backdrop-blur-xl">
+      <section
+        aria-busy={isLoading}
+        className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible w-full overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_24px_rgba(30,64,110,0.08)]"
+      >
         <div className="h-[650px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] overflow-y-auto overflow-x-hidden max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Table className="w-full table-fixed max-md:min-w-[680px]">
             <TableHeader>
@@ -90,7 +97,7 @@ function ExecutionLogs() {
                   (heading) => (
                     <TableHead
                       key={heading}
-                      className="sticky top-0 z-10 h-10 bg-slate-200 px-2 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 backdrop-blur-md sm:px-4"
+                      className="sticky top-0 z-10 h-10 bg-muted px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4"
                     >
                       {heading}
                     </TableHead>
@@ -100,68 +107,63 @@ function ExecutionLogs() {
             </TableHeader>
 
             <TableBody>
-              {isLoading ? (
+              {error ? (
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="h-40"
-                    aria-hidden="true"
-                  />
-                </TableRow>
-              ) : error ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="h-40 text-center text-sm text-red-600"
+                    className="h-40 text-center text-sm text-destructive"
                     role="alert"
                   >
                     {error}
                   </TableCell>
                 </TableRow>
               ) : logs.length > 0 ? (
-                logs.map((log) => (
-                  <TableRow
-                    key={log.id}
-                    className="border-b border-slate-300/30 transition-colors hover:bg-[#e8f0fd] last:border-b-0"
-                  >
-                    <TableCell
-                      className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-slate-600 sm:px-4"
-                      title={new Date(log.timestamp).toLocaleString()}
+                logs.map((log) => {
+                  const timestamp = formatFullDateTime(log.timestamp);
+                  return (
+                    <TableRow
+                      key={log.id}
+                      className="border-b border-border/50 transition-colors hover:bg-accent last:border-b-0"
                     >
-                      {new Date(log.timestamp).toLocaleString()}
-                    </TableCell>
+                      <TableCell
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
+                        title={timestamp}
+                      >
+                        {timestamp}
+                      </TableCell>
 
-                    <TableCell className="px-2 py-2 sm:px-4">
-                      <LogLevelBadge level={toLogLevel(log.level)} />
-                    </TableCell>
+                      <TableCell className="px-2 py-2 sm:px-4">
+                        <LogLevelBadge level={toLogLevel(log.level)} />
+                      </TableCell>
 
-                    <TableCell
-                      className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-slate-700 sm:px-4"
-                      title={log.name}
-                    >
-                      {log.name}
-                    </TableCell>
+                      <TableCell
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-foreground sm:px-4"
+                        title={log.name}
+                      >
+                        {log.name}
+                      </TableCell>
 
-                    <TableCell
-                      className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-slate-600 sm:px-4"
-                      title={log.flow_name ?? ""}
-                    >
-                      {log.flow_name ?? "—"}
-                    </TableCell>
+                      <TableCell
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-muted-foreground sm:px-4"
+                        title={log.flow_name ?? ""}
+                      >
+                        {log.flow_name ?? "—"}
+                      </TableCell>
 
-                    <TableCell
-                      className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-slate-600 sm:px-4"
-                      title={log.message}
-                    >
-                      {log.message}
-                    </TableCell>
-                  </TableRow>
-                ))
+                      <TableCell
+                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
+                        title={log.message}
+                      >
+                        {log.message}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               ) : (
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="h-40 text-center text-sm text-slate-500"
+                    className="h-40 text-center text-sm text-muted-foreground"
                   >
                     No execution logs found.
                   </TableCell>
@@ -173,7 +175,7 @@ function ExecutionLogs() {
       </section>
 
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           Showing {logs.length} log entries
         </p>
         <div className="flex gap-2">
@@ -188,7 +190,7 @@ function ExecutionLogs() {
                 Math.max(0, currentOffset - PAGE_SIZE),
               );
             }}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             Newer
           </button>
@@ -201,7 +203,7 @@ function ExecutionLogs() {
               setIsLoading(true);
               setOffset((currentOffset) => currentOffset + PAGE_SIZE);
             }}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             Older
           </button>
