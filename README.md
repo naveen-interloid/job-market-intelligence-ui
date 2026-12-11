@@ -9,6 +9,20 @@ the URL for your environment. Do not put credentials or secrets in Vite
 environment variables; values prefixed with `VITE_` are included in the client
 bundle.
 
+Set `VITE_PREFECT_API_BASE_URL` to the Prefect API base URL as well. Since both
+API clients use browser-managed cookies, use HTTPS for non-local hosts. For
+production, prefer serving the UI and APIs on the same site (for example,
+separate HTTPS subdomains under one registrable domain) to avoid third-party
+cookie restrictions.
+
+Cookie attributes and credentialed CORS must be configured by the API or
+identity provider, not by this frontend. Use `HttpOnly` and `Secure` session
+cookies; choose `SameSite=Lax` or `Strict` when the deployment permits it. Only
+use `SameSite=None; Secure` when cross-site requests are required. Credentialed
+CORS must allow the exact UI origin and credentials; never combine credentials
+with a wildcard origin. Do not store session identifiers or bearer tokens in
+`localStorage` or `sessionStorage`.
+
 ## Development
 
 Install dependencies with `npm install`, then start the app with `npm run dev`.

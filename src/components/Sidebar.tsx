@@ -12,22 +12,12 @@ import {
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
-
-interface SidebarProps {
-  isOpen: boolean;
-  isCollapsed: boolean;
-  isAdmin: boolean;
-  flowRunCount?: number;
-  onClose: () => void;
-  onToggleCollapse: () => void;
-  onSignOut?: () => void;
-}
+import type { SidebarProps } from "../types/components";
 
 function Sidebar({
   isOpen,
   isCollapsed,
   isAdmin,
-  flowRunCount = 0,
   onClose,
   onToggleCollapse,
   onSignOut,
@@ -42,7 +32,6 @@ function Sidebar({
       label: "Flow Runs",
       path: "/flow-runs",
       icon: Activity,
-      count: flowRunCount,
     },
     {
       label: "Deployments",
@@ -78,7 +67,6 @@ function Sidebar({
     ${isCollapsed ? "lg:justify-center lg:px-0" : ""}
   `;
 
-  // Common custom tooltip styling
   const tooltipClass = `
     pointer-events-none absolute left-full top-1/2 z-[70]
     ml-3 hidden -translate-y-1/2 whitespace-nowrap
@@ -189,20 +177,6 @@ function Sidebar({
                 {!isCollapsed && (
                   <span className="hidden flex-1 whitespace-nowrap lg:block">
                     {item.label}
-                  </span>
-                )}
-
-                {/* Flow run count */}
-                {item.count !== undefined && item.count > 0 && (
-                  <span
-                    className={`
-                      rounded-full bg-red-100 px-2 py-0.5
-                      text-[11px] font-medium text-red-700
-                      dark:bg-red-950 dark:text-red-300
-                      ${isCollapsed ? "lg:hidden" : ""}
-                    `}
-                  >
-                    {item.count}
                   </span>
                 )}
 

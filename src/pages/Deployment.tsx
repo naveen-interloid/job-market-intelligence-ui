@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import StartupLoader from "../components/StartupLoader";
 import {
   Table,
   TableBody,
@@ -83,6 +84,7 @@ function Deployment() {
 
   return (
     <div className="w-full">
+      {isLoading && <StartupLoader overlay message="Loading deployments..." />}
       <div className="px-2 py-2">
         <h2 className="text-2xl font-semibold text-slate-900">Deployment</h2>
         <p className="mt-1 text-sm text-slate-500">
@@ -111,11 +113,9 @@ function Deployment() {
                 <TableRow>
                   <TableCell
                     colSpan={headings.length}
-                    className="h-40 text-center text-sm text-slate-500"
-                    role="status"
-                  >
-                    Loading deployments…
-                  </TableCell>
+                    className="h-40"
+                    aria-hidden="true"
+                  />
                 </TableRow>
               ) : error ? (
                 <TableRow>

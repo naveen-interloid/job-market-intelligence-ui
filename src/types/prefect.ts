@@ -80,3 +80,13 @@ export interface PrefectFlowRunPage {
   flowRuns: PrefectFlowRun[];
   hasMore: boolean;
 }
+
+export interface PrefectFlowRunReference {
+  id: string;
+  flow_id: string;
+}
+
+export interface PrefectFlowReference {
+  id: string;
+  name: string;
+}

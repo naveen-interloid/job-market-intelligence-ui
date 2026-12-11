@@ -1,12 +1,8 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
-
-interface AppErrorBoundaryProps {
-  children: ReactNode;
-}
-
-interface AppErrorBoundaryState {
-  hasError: boolean;
-}
+import { Component, type ErrorInfo } from "react";
+import type {
+  AppErrorBoundaryProps,
+  AppErrorBoundaryState,
+} from "../types/components";
 
 class AppErrorBoundary extends Component<
   AppErrorBoundaryProps,

@@ -163,7 +163,6 @@ function Dashboard() {
       { status: "Failed", count: counts.Failed, fill: "#dc2626" },
       { status: "Running", count: counts.Running, fill: "#3b82f6" },
       { status: "Scheduled", count: counts.Scheduled, fill: "#a855f7" },
-      { status: "Other", count: counts.Other, fill: "#94a3b8" },
     ];
 
     const flowData = [...flowGroups.values()]
@@ -214,7 +213,7 @@ function Dashboard() {
         )}
         <OverviewKpiCards data={dashboardData.kpis} />
 
-        <section className="mb-3 grid min-h-[420px] grid-cols-1 gap-3 xl:h-[320px] xl:grid-cols-2">
+        <section className="mb-3 grid min-h-[390px] grid-cols-1 gap-3 xl:h-[390px] xl:grid-cols-2">
           <SourceWiseIngestion data={dashboardData.flowData} />
           <RunStatusChart data={dashboardData.statusData} />
         </section>

@@ -4,12 +4,6 @@ import { History, Menu, X } from "lucide-react";
 
 import type { HeaderProps, Theme } from "../types/header";
 import jmi_logo from "../assets/images/jmi_logo.svg";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "./ui/tooltip";
 
 function Header({
   pageTitle = "Overview",
@@ -54,11 +48,20 @@ function Header({
 
   // Update current date and time
   useEffect(() => {
-    const interval = window.setInterval(() => {
+    let interval: number | undefined;
+    const updateTime = () => {
       setCurrentDateTime(new Date());
-    }, 1000);
+    };
+    const firstUpdateDelay = 60_000 - (Date.now() % 60_000);
+    const timeout = window.setTimeout(() => {
+      updateTime();
+      interval = window.setInterval(updateTime, 60_000);
+    }, firstUpdateDelay);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(timeout);
+      if (interval !== undefined) window.clearInterval(interval);
+    };
   }, []);
 
   const toggleTheme = () => {
@@ -187,15 +190,12 @@ function Header({
         </div>
 
         {/* Theme toggle */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <button
+        <button
                 type="button"
                 onClick={toggleTheme}
                 className={iconButtonClass}
                 aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+                title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
                 >
                 {theme === "light" ? (
                   <svg
@@ -226,14 +226,7 @@ function Header({
                     />
                   </svg>
                 )}
-                </button>
-              }
-            />
-            <TooltipContent>
-              Switch to {theme === "light" ? "dark" : "light"} theme
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        </button>
 
         {/* Notifications */}
         <button

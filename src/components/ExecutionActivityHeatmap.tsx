@@ -1,12 +1,5 @@
 import { useMemo } from "react";
 
-import { ChartLoadingOverlay } from "./ui/chart";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "./ui/tooltip";
 import type { PrefectFlowRun } from "../types/prefect";
 import {
   getDashboardRunStatus,
@@ -144,46 +137,30 @@ function ExecutionActivityHeatmap({
       </div>
 
       <div className="relative min-h-0 flex-1 px-5 py-4 sm:px-6">
-        <TooltipProvider delay={150}>
-          <div className="space-y-2">
-            {activityData.map((day) => (
-              <div
-                key={day.day}
-                className="grid grid-cols-[36px_repeat(6,minmax(0,1fr))] items-center gap-1.5 sm:grid-cols-[48px_repeat(6,minmax(0,1fr))] sm:gap-2"
-              >
-                <span className="text-xs font-medium text-muted-foreground">
-                  {day.day}
-                </span>
+        <div className="space-y-2">
+          {activityData.map((day) => (
+            <div
+              key={day.day}
+              className="grid grid-cols-[36px_repeat(6,minmax(0,1fr))] items-center gap-1.5 sm:grid-cols-[48px_repeat(6,minmax(0,1fr))] sm:gap-2"
+            >
+              <span className="text-xs font-medium text-muted-foreground">
+                {day.day}
+              </span>
 
-                {day.values.map((cell, index) => (
-                  <Tooltip key={`${day.day}-${timeSlots[index]}`}>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label={`${day.day}, ${timeSlots[index]} UTC: ${cell.count} executions, ${cell.failures} failures`}
-                          className={`flex h-8 w-full items-center justify-center rounded-lg text-xs font-semibold transition-all hover:scale-[1.02] hover:ring-2 hover:ring-blue-400 hover:ring-offset-1 hover:ring-offset-card sm:h-[30px] ${getCellColor(cell)}`}
-                        >
-                          {cell.count}
-                        </button>
-                      }
-                    />
-
-                    <TooltipContent>
-                      <div className="space-y-1">
-                        <p className="font-semibold">
-                          {day.day} · {timeSlots[index]} UTC
-                        </p>
-                        <p>{cell.count} executions</p>
-                        <p>{cell.failures} failures</p>
-                      </div>
-                    </TooltipContent>
-                  </Tooltip>
-                ))}
-              </div>
-            ))}
-          </div>
-        </TooltipProvider>
+              {day.values.map((cell, index) => (
+                <button
+                  key={timeSlots[index]}
+                  type="button"
+                  aria-label={`${day.day}, ${timeSlots[index]} UTC: ${cell.count} executions, ${cell.failures} failures`}
+                  title={`${day.day} · ${timeSlots[index]} UTC — ${cell.count} executions, ${cell.failures} failures`}
+                  className={`flex h-8 w-full items-center justify-center rounded-lg text-xs font-semibold transition-all hover:scale-[1.02] hover:ring-2 hover:ring-blue-400 hover:ring-offset-1 hover:ring-offset-card sm:h-[30px] ${getCellColor(cell)}`}
+                >
+                  {cell.count}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
 
         <div className="mt-3 grid grid-cols-[36px_repeat(6,minmax(0,1fr))] gap-1.5 sm:grid-cols-[48px_repeat(6,minmax(0,1fr))] sm:gap-2">
           <div />
@@ -196,7 +173,6 @@ function ExecutionActivityHeatmap({
             </span>
           ))}
         </div>
-        <ChartLoadingOverlay />
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-border px-5 py-4 sm:px-6">

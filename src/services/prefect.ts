@@ -2,29 +2,30 @@ import type {
   PrefectDeployment,
   PrefectFlowRun,
   PrefectFlowRunPage,
+  PrefectFlowRunReference,
+  PrefectFlowReference,
   PrefectLog,
   PrefectLogPage,
   PrefectSchedule,
   PrefectTaskRun,
   PrefectTaskRunPage,
 } from "../types/prefect.ts";
+import { getPrefectApiBaseUrl } from "../config/env";
 
-interface PrefectFlowRunReference {
-  id: string;
-  flow_id: string;
-}
+async function prefectRequest<T>(endpoint: string, body: unknown): Promise<T> {
+  if (/^[a-z][a-z\d+.-]*:/i.test(endpoint) || endpoint.startsWith("//")) {
+    throw new Error("Prefect API endpoint must be a relative path.");
+  }
 
-interface PrefectFlowReference {
-  id: string;
-  name: string;
-}
+  const baseUrl = new URL(`${getPrefectApiBaseUrl()}/`);
+  const url = new URL(endpoint.replace(/^\/+/, ""), baseUrl);
+  if (url.origin !== baseUrl.origin || !url.pathname.startsWith(baseUrl.pathname)) {
+    throw new Error(
+      "Prefect API endpoint must stay within the configured API base URL.",
+    );
+  }
 
-async function postPrefect<T>(
-  baseUrl: string,
-  endpoint: string,
-  body: unknown,
-): Promise<T> {
-  const response = await fetch(`${baseUrl}/${endpoint}`, {
+  const response = await fetch(url, {
     method: "POST",
     credentials: "include",
     headers: {
@@ -42,34 +43,15 @@ async function postPrefect<T>(
 }
 
 export async function getPrefectDeployments(): Promise<PrefectDeployment[]> {
-  const baseUrl = import.meta.env.VITE_PREFECT_API_BASE_URL?.trim();
-
-  if (!baseUrl) {
-    throw new Error("prefect api is not configured");
-  }
-
   const deployments: PrefectDeployment[] = [];
   const pageSize = 200;
   let offset = 0;
 
   while (true) {
-    const response = await fetch(
-      `${baseUrl.replace(/\/+$/, "")}/deployments/filter`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ limit: pageSize, offset }),
-      },
+    const page = await prefectRequest<PrefectDeployment[]>(
+      "deployments/filter",
+      { limit: pageSize, offset },
     );
-    if (!response.ok) {
-      throw new Error(`Prefect request failed (${response.status}).`);
-    }
-
-    const page: PrefectDeployment[] = await response.json();
     deployments.push(...page);
 
     if (page.length < pageSize) break;
@@ -106,15 +88,7 @@ export async function getPrefectLogs(
   offset: number,
   pageSize = 100,
 ): Promise<PrefectLogPage> {
-  const baseUrl = import.meta.env.VITE_PREFECT_API_BASE_URL?.trim();
-
-  if (!baseUrl) {
-    throw new Error("Prefect API is not configured.");
-  }
-
-  const apiBaseUrl = baseUrl.replace(/\/+$/, "");
-  const logs = await postPrefect<Omit<PrefectLog, "flow_name">[]>(
-    apiBaseUrl,
+  const logs = await prefectRequest<Omit<PrefectLog, "flow_name">[]>(
     "logs/filter",
     {
       offset,
@@ -133,8 +107,7 @@ export async function getPrefectLogs(
 
   let flowNamesByRunId = new Map<string, string>();
   if (flowRunIds.length > 0) {
-    const flowRuns = await postPrefect<PrefectFlowRunReference[]>(
-      apiBaseUrl,
+    const flowRuns = await prefectRequest<PrefectFlowRunReference[]>(
       "flow_runs/filter",
       {
         flow_runs: { id: { any_: flowRunIds } },
@@ -144,8 +117,7 @@ export async function getPrefectLogs(
     const flowIds = [...new Set(flowRuns.map((flowRun) => flowRun.flow_id))];
 
     if (flowIds.length > 0) {
-      const flows = await postPrefect<PrefectFlowReference[]>(
-        apiBaseUrl,
+      const flows = await prefectRequest<PrefectFlowReference[]>(
         "flows/filter",
         {
           flows: { id: { any_: flowIds } },
@@ -179,15 +151,7 @@ export async function getPrefectTaskRuns(
   offset: number,
   pageSize = 100,
 ): Promise<PrefectTaskRunPage> {
-  const configuredUrl = import.meta.env.VITE_PREFECT_API_BASE_URL?.trim();
-
-  if (!configuredUrl) {
-    throw new Error("Prefect API is not configured.");
-  }
-
-  const apiBaseUrl = configuredUrl.replace(/\/+$/, "");
-  const taskRuns = await postPrefect<Omit<PrefectTaskRun, "flow_name">[]>(
-    apiBaseUrl,
+  const taskRuns = await prefectRequest<Omit<PrefectTaskRun, "flow_name">[]>(
     "task_runs/filter",
     {
       offset,
@@ -206,8 +170,7 @@ export async function getPrefectTaskRuns(
 
   const flowNamesByRunId = new Map<string, string>();
   if (flowRunIds.length > 0) {
-    const flowRuns = await postPrefect<PrefectFlowRunReference[]>(
-      apiBaseUrl,
+    const flowRuns = await prefectRequest<PrefectFlowRunReference[]>(
       "flow_runs/filter",
       {
         flow_runs: { id: { any_: flowRunIds } },
@@ -217,8 +180,7 @@ export async function getPrefectTaskRuns(
     const flowIds = [...new Set(flowRuns.map((flowRun) => flowRun.flow_id))];
 
     if (flowIds.length > 0) {
-      const flows = await postPrefect<PrefectFlowReference[]>(
-        apiBaseUrl,
+      const flows = await prefectRequest<PrefectFlowReference[]>(
         "flows/filter",
         {
           flows: { id: { any_: flowIds } },
@@ -251,15 +213,7 @@ export async function getPrefectFlowRuns(
   offset: number,
   pageSize = 100,
 ): Promise<PrefectFlowRunPage> {
-  const configuredUrl = import.meta.env.VITE_PREFECT_API_BASE_URL?.trim();
-
-  if (!configuredUrl) {
-    throw new Error("Prefect API is not configured.");
-  }
-
-  const apiBaseUrl = configuredUrl.replace(/\/+$/, "");
-  const flowRuns = await postPrefect<Omit<PrefectFlowRun, "flow_name">[]>(
-    apiBaseUrl,
+  const flowRuns = await prefectRequest<Omit<PrefectFlowRun, "flow_name">[]>(
     "flow_runs/filter",
     {
       offset,
@@ -271,8 +225,7 @@ export async function getPrefectFlowRuns(
   const flowNamesById = new Map<string, string>();
 
   if (flowIds.length > 0) {
-    const flows = await postPrefect<PrefectFlowReference[]>(
-      apiBaseUrl,
+    const flows = await prefectRequest<PrefectFlowReference[]>(
       "flows/filter",
       {
         flows: { id: { any_: flowIds } },
@@ -297,14 +250,7 @@ export async function getPrefectFlowRuns(
 export async function getPrefectFlowRun(
   flowRunId: string,
 ): Promise<PrefectFlowRun | null> {
-  const configuredUrl = import.meta.env.VITE_PREFECT_API_BASE_URL?.trim();
-  if (!configuredUrl) {
-    throw new Error("Prefect API is not configured.");
-  }
-
-  const apiBaseUrl = configuredUrl.replace(/\/+$/, "");
-  const [flowRun] = await postPrefect<Omit<PrefectFlowRun, "flow_name">[]>(
-    apiBaseUrl,
+  const [flowRun] = await prefectRequest<Omit<PrefectFlowRun, "flow_name">[]>(
     "flow_runs/filter",
     {
       flow_runs: { id: { any_: [flowRunId] } },
@@ -314,8 +260,7 @@ export async function getPrefectFlowRun(
 
   if (!flowRun) return null;
 
-  const [flow] = await postPrefect<PrefectFlowReference[]>(
-    apiBaseUrl,
+  const [flow] = await prefectRequest<PrefectFlowReference[]>(
     "flows/filter",
     {
       flows: { id: { any_: [flowRun.flow_id] } },
@@ -332,14 +277,7 @@ export async function getPrefectFlowRun(
 export async function getPrefectTaskRunsForFlow(
   flowRunId: string,
 ): Promise<PrefectTaskRun[]> {
-  const configuredUrl = import.meta.env.VITE_PREFECT_API_BASE_URL?.trim();
-  if (!configuredUrl) {
-    throw new Error("Prefect API is not configured.");
-  }
-
-  const apiBaseUrl = configuredUrl.replace(/\/+$/, "");
-  const taskRuns = await postPrefect<Omit<PrefectTaskRun, "flow_name">[]>(
-    apiBaseUrl,
+  const taskRuns = await prefectRequest<Omit<PrefectTaskRun, "flow_name">[]>(
     "task_runs/filter",
     {
       flow_runs: { id: { any_: [flowRunId] } },
@@ -357,13 +295,7 @@ export async function getPrefectTaskRunsForFlow(
 export async function getPrefectLogsForFlowRun(
   flowRunId: string,
 ): Promise<PrefectLog[]> {
-  const configuredUrl = import.meta.env.VITE_PREFECT_API_BASE_URL?.trim();
-  if (!configuredUrl) {
-    throw new Error("Prefect API is not configured.");
-  }
-
-  const logs = await postPrefect<Omit<PrefectLog, "flow_name">[]>(
-    configuredUrl.replace(/\/+$/, ""),
+  const logs = await prefectRequest<Omit<PrefectLog, "flow_name">[]>(
     "logs/filter",
     {
       logs: { flow_run_id: { any_: [flowRunId] } },

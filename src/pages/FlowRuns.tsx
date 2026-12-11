@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, RotateCcw } from "lucide-react";
 
+import StartupLoader from "../components/StartupLoader";
 import {
   Table,
   TableBody,
@@ -10,13 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../components/ui/select";
 import { statusStyles } from "../styles/StatusStyle";
 import { getPrefectFlowRuns } from "../services/prefect";
 import type { PrefectFlowRun } from "../types/prefect";
@@ -94,6 +88,7 @@ function FlowRuns() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadingMessage, setLoadingMessage] = useState("Loading flow runs...");
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -179,6 +174,7 @@ function FlowRuns() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
+      {isLoading && <StartupLoader overlay message={loadingMessage} />}
       <div className="shrink-0 px-2 py-2">
         <h2 className="text-2xl font-semibold text-slate-900">Flow Runs</h2>
         <p className="mt-1 text-sm text-slate-500">
@@ -196,104 +192,54 @@ function FlowRuns() {
           className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-64"
         />
 
-        <Select
+        <select
+          aria-label="Filter by status"
           value={statusFilter}
-          onValueChange={(value) => {
-            if (
-              value !== null &&
-              (value === "All" || statuses.some((status) => status === value))
-            ) {
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === "All" || statuses.some((status) => status === value)) {
               setStatusFilter(value);
             }
           }}
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-44"
         >
-          <SelectTrigger
-            aria-label="Filter by status"
-            className="h-10 w-full rounded-xl border-slate-200 bg-white/80 px-3 pr-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-44 [&_svg]:ml-1"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent
-            side="bottom"
-            alignItemWithTrigger={false}
-            collisionAvoidance={{ side: "none" }}
-            className="rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
-          >
-            <SelectItem value="All" className="rounded-xl">
-              All statuses
-            </SelectItem>
-            {statuses.map((status) => (
-              <SelectItem key={status} value={status} className="rounded-xl">
-                {status}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <option value="All">All statuses</option>
+          {statuses.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
 
-        <Select
+        <select
+          aria-label="Filter by deployment"
           value={deploymentFilter}
-          onValueChange={(value) => {
-            if (value) setDeploymentFilter(value);
-          }}
+          onChange={(event) => setDeploymentFilter(event.target.value)}
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-56"
         >
-          <SelectTrigger
-            aria-label="Filter by deployment"
-            className="h-10 w-full rounded-xl border-slate-200 bg-white/80 px-3 pr-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-56 [&_svg]:ml-1"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent
-            side="bottom"
-            alignItemWithTrigger={false}
-            collisionAvoidance={{ side: "none" }}
-            className="rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
-          >
-            <SelectItem value="All" className="rounded-xl">
-              All deployments
-            </SelectItem>
-            {flowNames.map((flowName) => (
-              <SelectItem
-                key={flowName}
-                value={flowName}
-                className="rounded-xl"
-              >
+          <option value="All">All deployments</option>
+          {flowNames.map((flowName) => (
+            <option key={flowName} value={flowName}>
                 {flowName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            </option>
+          ))}
+        </select>
 
-        <Select
+        <select
+          aria-label="Filter by time range"
           value={timeRange}
-          onValueChange={(value) => {
+          onChange={(event) => {
+            const value = event.target.value;
             if (value === "24h" || value === "7d" || value === "30d") {
               setTimeRange(value);
             }
           }}
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-36"
         >
-          <SelectTrigger
-            aria-label="Filter by time range"
-            className="h-10 w-full rounded-xl border-slate-200 bg-white/80 px-3 pr-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-48 [&_svg]:ml-1"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent
-            side="bottom"
-            alignItemWithTrigger={false}
-            collisionAvoidance={{ side: "none" }}
-            className="rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
-          >
-            <SelectItem value="24h" className="rounded-xl">
-              Last 24 hours
-            </SelectItem>
-            <SelectItem value="7d" className="rounded-xl">
-              Last 7 days
-            </SelectItem>
-            <SelectItem value="30d" className="rounded-xl">
-              Last 30 days
-            </SelectItem>
-          </SelectContent>
-        </Select>
+          <option value="24h">Last 24 hours</option>
+          <option value="7d">Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+        </select>
 
         <button
           type="button"
@@ -317,7 +263,12 @@ function FlowRuns() {
         </button>
       </div>
 
-      <section className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible h-[600px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] w-full shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-white/50 shadow-[0_8px_24px_rgba(30,64,110,0.08)] backdrop-blur-xl">
+      <section
+        aria-busy={isLoading}
+        className={`[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible h-[600px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] w-full shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-white/50 shadow-[0_8px_24px_rgba(30,64,110,0.08)] backdrop-blur-xl transition-all duration-500 ease-out ${
+          isLoading ? "translate-x-4 opacity-40" : "translate-x-0 opacity-100"
+        }`}
+      >
         <div className="h-full overflow-y-auto overflow-x-hidden max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Table className="w-full table-fixed max-md:min-w-[760px]">
             <TableHeader>
@@ -345,11 +296,9 @@ function FlowRuns() {
                 <TableRow>
                   <TableCell
                     colSpan={6}
-                    className="h-40 text-center text-sm text-slate-500"
-                    role="status"
-                  >
-                    Loading flow runs…
-                  </TableCell>
+                    className="h-40"
+                    aria-hidden="true"
+                  />
                 </TableRow>
               ) : error ? (
                 <TableRow>
@@ -452,6 +401,7 @@ function FlowRuns() {
             disabled={offset === 0 || isLoading}
             onClick={() => {
               setError(null);
+              setLoadingMessage("Loading newer flow runs...");
               setIsLoading(true);
               setOffset((currentOffset) =>
                 Math.max(0, currentOffset - PAGE_SIZE),
@@ -466,6 +416,7 @@ function FlowRuns() {
             disabled={!hasMore || isLoading}
             onClick={() => {
               setError(null);
+              setLoadingMessage("Loading older flow runs...");
               setIsLoading(true);
               setOffset((currentOffset) => currentOffset + PAGE_SIZE);
             }}

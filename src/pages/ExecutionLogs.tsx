@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
+import StartupLoader from "../components/StartupLoader";
 import { levelStyles } from "../styles/StatusStyle";
 import { getPrefectLogs } from "../services/prefect";
 import type { PrefectLog } from "../types/prefect";
@@ -40,6 +41,7 @@ function ExecutionLogs() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadingMessage, setLoadingMessage] = useState("Loading execution logs...");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,6 +71,7 @@ function ExecutionLogs() {
 
   return (
     <div className="w-full">
+      {isLoading && <StartupLoader overlay message={loadingMessage} />}
       <div className="px-2 py-2">
         <h2 className="text-2xl font-semibold text-slate-900">
           Execution Logs
@@ -101,11 +104,9 @@ function ExecutionLogs() {
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="h-40 text-center text-sm text-slate-500"
-                    role="status"
-                  >
-                    Loading logs…
-                  </TableCell>
+                    className="h-40"
+                    aria-hidden="true"
+                  />
                 </TableRow>
               ) : error ? (
                 <TableRow>
@@ -181,6 +182,7 @@ function ExecutionLogs() {
             disabled={offset === 0 || isLoading}
             onClick={() => {
               setError(null);
+              setLoadingMessage("Loading newer logs...");
               setIsLoading(true);
               setOffset((currentOffset) =>
                 Math.max(0, currentOffset - PAGE_SIZE),
@@ -195,6 +197,7 @@ function ExecutionLogs() {
             disabled={!hasMore || isLoading}
             onClick={() => {
               setError(null);
+              setLoadingMessage("Loading older logs...");
               setIsLoading(true);
               setOffset((currentOffset) => currentOffset + PAGE_SIZE);
             }}

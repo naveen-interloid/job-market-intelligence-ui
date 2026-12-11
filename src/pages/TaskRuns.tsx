@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 
+import StartupLoader from "../components/StartupLoader";
 import {
   Table,
   TableBody,
@@ -10,13 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../components/ui/select";
 import { flowRunData } from "../data/flowRuns";
 import { statusStyles } from "../styles/StatusStyle";
 import { getPrefectTaskRuns } from "../services/prefect";
@@ -86,6 +80,7 @@ function TaskRuns() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadingMessage, setLoadingMessage] = useState("Loading task runs...");
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [flowFilter, setFlowFilter] = useState("All");
@@ -166,6 +161,7 @@ function TaskRuns() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
+      {isLoading && <StartupLoader overlay message={loadingMessage} />}
       <div className="shrink-0 px-2 py-2">
         <h2 className="text-2xl font-semibold text-slate-900">Task Runs</h2>
         <p className="mt-1 text-sm text-slate-500">
@@ -183,34 +179,19 @@ function TaskRuns() {
           className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-64"
         />
 
-        <Select
+        <select
+          aria-label="Filter by flow"
           value={flowFilter}
-          onValueChange={(value) => {
-            if (value) setFlowFilter(value);
-          }}
+          onChange={(event) => setFlowFilter(event.target.value)}
+          className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-56"
         >
-          <SelectTrigger
-            aria-label="Filter by flow"
-            className="h-10 w-full rounded-xl border-slate-200 bg-white/80 px-3 pr-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-56 [&_svg]:ml-1"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent
-            side="bottom"
-            alignItemWithTrigger={false}
-            collisionAvoidance={{ side: "none" }}
-            className="rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
-          >
-            <SelectItem value="All" className="rounded-xl">
-              All flows
-            </SelectItem>
-            {flowNames.map((flowName) => (
-              <SelectItem key={flowName} value={flowName} className="rounded-xl">
-                {flowName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <option value="All">All flows</option>
+          {flowNames.map((flowName) => (
+            <option key={flowName} value={flowName}>
+              {flowName}
+            </option>
+          ))}
+        </select>
 
         <button
           type="button"
@@ -232,7 +213,12 @@ function TaskRuns() {
         </button>
       </div>
 
-      <section className="h-[620px] [&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible h-[500px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] w-full shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-white/50 shadow-[0_8px_24px_rgba(30,64,110,0.08)] backdrop-blur-xl">
+      <section
+        aria-busy={isLoading}
+        className={`h-[620px] [&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible h-[500px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] w-full shrink-0 overflow-hidden rounded-2xl border border-white/80 bg-white/50 shadow-[0_8px_24px_rgba(30,64,110,0.08)] backdrop-blur-xl transition-all duration-500 ease-out ${
+          isLoading ? "translate-x-4 opacity-40" : "translate-x-0 opacity-100"
+        }`}
+      >
         <div className="h-[full] overflow-y-auto overflow-x-hidden max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Table className="w-full table-fixed max-md:min-w-[900px]">
             <TableHeader>
@@ -252,11 +238,9 @@ function TaskRuns() {
                 <TableRow>
                   <TableCell
                     colSpan={headings.length}
-                    className="h-40 text-center text-sm text-slate-500"
-                    role="status"
-                  >
-                    Loading task runs…
-                  </TableCell>
+                    className="h-40"
+                    aria-hidden="true"
+                  />
                 </TableRow>
               ) : error ? (
                 <TableRow>
@@ -351,6 +335,7 @@ function TaskRuns() {
             disabled={offset === 0 || isLoading}
             onClick={() => {
               setError(null);
+              setLoadingMessage("Loading newer task runs...");
               setIsLoading(true);
               setOffset((currentOffset) =>
                 Math.max(0, currentOffset - PAGE_SIZE),
@@ -365,6 +350,7 @@ function TaskRuns() {
             disabled={!hasMore || isLoading}
             onClick={() => {
               setError(null);
+              setLoadingMessage("Loading older task runs...");
               setIsLoading(true);
               setOffset((currentOffset) => currentOffset + PAGE_SIZE);
             }}

@@ -7,24 +7,7 @@ import {
   Activity,
   Workflow,
 } from "lucide-react";
-
-interface DashboardKpis {
-  recentRuns: string;
-  flowsSeen: string;
-  successfulRuns: string;
-  failedRuns: string;
-  successRate: string;
-  averageDuration: string;
-}
-
-interface KpiItem {
-  label: string;
-  value: string;
-  description: string;
-  icon: React.ElementType;
-  color: string;
-  descriptionColor: string;
-}
+import type { DashboardKpis, KpiItem } from "../types/dashboard";
 
 function OverviewKpiCards({ data }: { data: DashboardKpis }) {
   const kpiData: KpiItem[] = [
