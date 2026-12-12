@@ -2,7 +2,7 @@ export const tableHeadClass =
   "sticky top-0 z-10 h-10 bg-muted px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4";
 
 export const tableRowClass =
-  "border-b border-blue-200! transition-colors hover:bg-blue-100! dark:border-border! dark:hover:bg-blue-500/15! last:border-b-0";
+  "border-b border-gray-100! transition-colors hover:bg-blue-100! dark:border-border! dark:hover:bg-blue-500/15! last:border-b-0";
 
 export const interactiveTableRowClass = `cursor-pointer ${tableRowClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400`;
 
