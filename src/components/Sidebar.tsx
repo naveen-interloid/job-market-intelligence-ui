@@ -1,0 +1,253 @@
+
+import { memo } from "react";
+import {
+  Activity,
+  Box,
+  CheckSquare,
+  LayoutGrid,
+  LogOut,
+  Shield,
+  Terminal,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "./icons";
+
+import { NavLink } from "../router";
+import { preloadRoute } from "../routePreload";
+import type { SidebarProps } from "../types/components";
+
+function Sidebar({
+  isOpen,
+  isCollapsed,
+  isAdmin,
+  onClose,
+  onToggleCollapse,
+  onSignOut,
+}: SidebarProps) {
+  const navigationItems = [
+    {
+      label: "Overview",
+      path: "/dashboard",
+      icon: LayoutGrid,
+    },
+    {
+      label: "Flow Runs",
+      path: "/flow-runs",
+      icon: Activity,
+    },
+    {
+      label: "Deployments",
+      path: "/deployments",
+      icon: Box,
+    },
+    {
+      label: "Task Runs",
+      path: "/task-monitor",
+      icon: CheckSquare,
+    },
+    {
+      label: "Execution Logs",
+      path: "/execution-logs",
+      icon: Terminal,
+    },
+  ];
+
+  const getNavLinkClass = (isActive: boolean) => `
+    mb-0 group relative flex min-h-[40px] w-full shrink-0
+    items-center gap-3 whitespace-nowrap
+    rounded-full px-3 text-[13px]
+    transition-[background-color,color,box-shadow] duration-200
+
+    ${
+      isActive
+        ? "bg-blue-500 text-white shadow-[0_4px_12px_rgba(59,130,246,0.3)]"
+        : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-slate-50"
+    }
+
+    lg:mb-1
+    ${isCollapsed ? "lg:justify-center lg:px-0" : ""}
+  `;
+
+  const tooltipClass = `
+    pointer-events-none absolute left-full top-1/2 z-[70]
+    ml-3 hidden -translate-y-1/2 whitespace-nowrap
+    app-tooltip px-3.5 py-2
+    text-xs font-medium
+    opacity-0 invisible
+    transition-[opacity,visibility] duration-150
+    group-hover:opacity-100 group-hover:visible
+    lg:block
+  `;
+
+  return (
+    <>
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={onClose}
+          className="fixed inset-0 z-[65] bg-black/30 backdrop-blur-sm lg:hidden"
+        />
+      )}
+
+      <aside
+        className={`
+          fixed flex flex-col gap-3
+          ${isOpen ? "z-[70]" : "z-50"}
+          transition-[width,transform,opacity] duration-200 ease-in-out
+
+          left-3 right-auto top-3
+          w-[208px] max-h-[calc(100vh-24px)]
+          ${
+            isOpen
+              ? "translate-y-0 opacity-100"
+              : "-translate-y-3 opacity-0 pointer-events-none"
+          }
+
+          lg:left-3 lg:right-auto lg:top-1/2
+          lg:z-50
+          lg:-translate-y-1/2 lg:translate-x-0
+          lg:opacity-100 lg:pointer-events-auto
+          lg:max-h-[calc(100vh-24px)]
+          ${isCollapsed ? "lg:w-[62px]" : "lg:w-[208px]"}
+        `}
+      >
+        <div
+          className={`
+            flex flex-col
+            ${isCollapsed ? "rounded-[28px]" : "rounded-[24px]"}
+            border border-white/70 bg-white/90
+            p-2 shadow-xl
+            dark:border-slate-700/70 dark:bg-slate-900/95
+          `}
+        >
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={`
+              group relative hidden min-h-[40px] w-full
+              items-center gap-3 rounded-full px-3
+              text-[13px] text-slate-600
+              transition hover:bg-slate-200/70 hover:text-slate-900
+              dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-slate-50
+              lg:flex
+              ${isCollapsed ? "justify-center px-0" : ""}
+            `}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen size={18} />
+            ) : (
+              <>
+                <PanelLeftClose size={18} />
+                <span className="whitespace-nowrap">Collapse</span>
+              </>
+            )}
+
+            {isCollapsed && (
+              <span className={tooltipClass}>Expand sidebar</span>
+            )}
+          </button>
+
+          {navigationItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === "/"}
+                onMouseEnter={() => preloadRoute(item.path)}
+                onFocus={() => preloadRoute(item.path)}
+                onClick={onClose}
+                className={({ isActive }) => getNavLinkClass(isActive)}
+              >
+                <Icon size={18} strokeWidth={1.8} className="shrink-0" />
+
+                <span className="flex-1 whitespace-nowrap lg:hidden">
+                  {item.label}
+                </span>
+
+                {!isCollapsed && (
+                  <span className="hidden flex-1 whitespace-nowrap lg:block">
+                    {item.label}
+                  </span>
+                )}
+
+                {isCollapsed && (
+                  <span className={tooltipClass}>{item.label}</span>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+
+        <div
+          className={`
+            flex flex-col
+            ${isCollapsed ? "rounded-[28px]" : "rounded-[24px]"}
+            border border-white/70 bg-white/90
+            p-2 shadow-xl
+            dark:border-slate-700/70 dark:bg-slate-900/95
+          `}
+        >
+          {isAdmin && (
+            <NavLink
+              to="/admin"
+              end
+              onClick={onClose}
+              className={({ isActive }) => getNavLinkClass(isActive)}
+            >
+              <Shield size={18} strokeWidth={1.8} className="shrink-0" />
+
+              <span className="whitespace-nowrap lg:hidden">
+                Administration
+              </span>
+
+              {!isCollapsed && (
+                <span className="hidden whitespace-nowrap lg:block">
+                  Administration
+                </span>
+              )}
+
+              {isCollapsed && (
+                <span className={tooltipClass}>Administration</span>
+              )}
+            </NavLink>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onSignOut?.();
+            }}
+            aria-label="Sign out"
+            className={`
+              group relative flex min-h-[40px] w-full
+              items-center gap-3 rounded-full px-3
+              text-[13px] text-slate-600
+              transition hover:bg-red-100 hover:text-red-600
+              dark:text-slate-300 dark:hover:bg-red-950/60 dark:hover:text-red-400
+              ${isCollapsed ? "lg:justify-center lg:px-0" : ""}
+            `}
+          >
+            <LogOut size={18} strokeWidth={1.8} className="shrink-0" />
+
+            <span className="whitespace-nowrap lg:hidden">Sign out</span>
+
+            {!isCollapsed && (
+              <span className="hidden whitespace-nowrap lg:block">
+                Sign out
+              </span>
+            )}
+
+            {isCollapsed && <span className={tooltipClass}>Sign out</span>}
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default memo(Sidebar);
