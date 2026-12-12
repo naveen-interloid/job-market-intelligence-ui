@@ -234,16 +234,6 @@
   }
 }
 
-.pipeline-graph-svg {
-  height: calc(1000px * var(--pipeline-zoom));
-}
-
-@media (max-width: 767px) {
-  .pipeline-graph-svg {
-    height: calc(800px * var(--pipeline-zoom));
-  }
-}
-
 .dark [class~="bg-white"],
 .dark [class~="bg-white/80"],
 .dark [class~="bg-white/95"],
@@ -309,36 +299,6 @@
   box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
 }
 
-.app-tooltip-arrow {
-  border: 1px solid var(--border);
-  background-color: var(--popover);
-}
-
-.flow-run-canvas {
-  background-color: #f8fbff;
-  background-image: radial-gradient(#dbe4f0 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-.dark .flow-run-canvas {
-  background-color: var(--background);
-  background-image: radial-gradient(rgb(148 163 184 / 20%) 1px, transparent 1px);
-}
-
-.dark .pipeline-node {
-  fill: color-mix(in oklch, var(--card), var(--foreground) 12%);
-  stroke: var(--border);
-}
-
-.dark .pipeline-node-title {
-  fill: var(--foreground);
-}
-
-.dark .pipeline-node-track,
-.dark .pipeline-connector {
-  fill: var(--background);
-}
-
 .dark .status-badge[data-status="Running"],
 .dark .status-badge[data-status="INFO"] {
   border-color: rgb(96 165 250 / 40%);
@@ -377,21 +337,6 @@
   border-color: var(--border);
   background-color: var(--muted);
   color: var(--muted-foreground);
-}
-
-.dark .task-execution-status[data-status="Succeeded"] {
-  background-color: rgb(163 230 53 / 16%);
-  color: #bef264;
-}
-
-.dark .task-execution-status[data-status="Running"] {
-  background-color: rgb(167 139 250 / 16%);
-  color: #c4b5fd;
-}
-
-.dark .task-execution-status[data-status="Pending"] {
-  background-color: rgb(20 184 184 / 16%);
-  color: #5eead4;
 }
 
 

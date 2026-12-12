@@ -1,23 +1,19 @@
 import { memo, useMemo, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 
+import ChartTooltip, { type ChartTooltipState } from "./ChartTooltip";
 import type { PrefectFlowRun } from "../types/prefect";
 import { formatUtcWeekday } from "../utils/formatters";
+import { rangeInMilliseconds, type TimeRange } from "../utils/timeRange";
 import {
   getDashboardRunStatus,
   getDashboardRunTimestamp,
 } from "../utils/prefectRuns";
 
-type TimeRange = "24h" | "7d" | "30d";
 type ChartPoint = {
   day: string;
   successful: number;
   failed: number;
-};
-
-const rangeMilliseconds: Record<TimeRange, number> = {
-  "24h": 24 * 60 * 60 * 1000,
-  "7d": 7 * 24 * 60 * 60 * 1000,
-  "30d": 30 * 24 * 60 * 60 * 1000,
 };
 
 const timeRangeDescription: Record<TimeRange, string> = {
@@ -27,9 +23,58 @@ const timeRangeDescription: Record<TimeRange, string> = {
 };
 
 function getPath(points: Array<{ x: number; y: number }>): string {
-  return points
-    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
-    .join(" ");
+  if (points.length === 0) return "";
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+
+  const secants = points.slice(1).map((point, index) => {
+    const previous = points[index];
+    const dx = point.x - previous.x;
+    return dx === 0 ? 0 : (point.y - previous.y) / dx;
+  });
+
+  const tangents = points.map((_, index) => {
+    if (index === 0) return secants[0];
+    if (index === points.length - 1) return secants[secants.length - 1];
+    return (secants[index - 1] + secants[index]) / 2;
+  });
+
+  // Fritsch–Carlson monotonicity filter keeps the curve smooth without
+  // overshooting the data points (so run counts never dip below zero).
+  for (let index = 0; index < secants.length; index += 1) {
+    const secant = secants[index];
+
+    if (secant === 0) {
+      tangents[index] = 0;
+      tangents[index + 1] = 0;
+      continue;
+    }
+
+    const alpha = tangents[index] / secant;
+    const beta = tangents[index + 1] / secant;
+    const magnitude = alpha * alpha + beta * beta;
+
+    if (magnitude > 9) {
+      const scale = 3 / Math.sqrt(magnitude);
+      tangents[index] = scale * alpha * secant;
+      tangents[index + 1] = scale * beta * secant;
+    }
+  }
+
+  let path = `M ${points[0].x} ${points[0].y}`;
+
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[index];
+    const next = points[index + 1];
+    const controlX = (next.x - previous.x) / 3;
+
+    path += ` C ${previous.x + controlX} ${
+      previous.y + tangents[index] * controlX
+    }, ${next.x - controlX} ${
+      next.y - tangents[index + 1] * controlX
+    }, ${next.x} ${next.y}`;
+  }
+
+  return path;
 }
 
 function FlowRunsChartSkeleton() {
@@ -61,6 +106,8 @@ function FlowRunsChart({
   isLoading: boolean;
 }) {
   const [timeRange, setTimeRange] = useState<TimeRange>("7d");
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [tooltip, setTooltip] = useState<ChartTooltipState | null>(null);
 
   const chartData = useMemo(() => {
     const bucketCount = timeRange === "24h" ? 5 : timeRange === "7d" ? 7 : 4;
@@ -93,7 +140,7 @@ function FlowRunsChart({
       if (timestamp === null) continue;
 
       const age = loadedAt - timestamp;
-      if (age < 0 || age > rangeMilliseconds[timeRange]) continue;
+      if (age < 0 || age > rangeInMilliseconds[timeRange]) continue;
 
       const status = getDashboardRunStatus(run);
       if (status !== "Completed" && status !== "Failed") continue;
@@ -114,7 +161,7 @@ function FlowRunsChart({
         bucketIndex = Math.min(
           3,
           Math.floor(
-            (rangeMilliseconds["30d"] - age) / (7 * 24 * 60 * 60 * 1000),
+            (rangeInMilliseconds["30d"] - age) / (7 * 24 * 60 * 60 * 1000),
           ),
         );
       }
@@ -154,6 +201,50 @@ function FlowRunsChart({
   const baseY = padding.top + chartHeight;
   const yTicks = [0, Math.ceil(maximum / 2), maximum];
 
+  const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const scale = Math.min(rect.width / width, rect.height / height);
+    if (scale <= 0) return;
+
+    const offsetX = (rect.width - width * scale) / 2;
+    const offsetY = (rect.height - height * scale) / 2;
+    const pointerX = (event.clientX - rect.left - offsetX) / scale;
+
+    let closest = 0;
+    let smallestDistance = Number.POSITIVE_INFINITY;
+    successfulPoints.forEach((point, index) => {
+      const distance = Math.abs(point.x - pointerX);
+      if (distance < smallestDistance) {
+        smallestDistance = distance;
+        closest = index;
+      }
+    });
+
+    const point = chartData[closest];
+    const tooltipY =
+      offsetY + Math.min(successfulPoints[closest].y, failedPoints[closest].y) * scale;
+
+    setHoveredIndex(closest);
+    setTooltip({
+      x: offsetX + successfulPoints[closest].x * scale,
+      y: tooltipY,
+      below: tooltipY < 80,
+      content: {
+        title: point.day || "Run bucket",
+        rows: [
+          { label: "Successful", value: point.successful, color: "#16a34a" },
+          { label: "Failed", value: point.failed, color: "#dc2626" },
+        ],
+        footer: `${point.successful + point.failed} total runs`,
+      },
+    });
+  };
+
+  const handlePointerLeave = () => {
+    setHoveredIndex(null);
+    setTooltip(null);
+  };
+
   return (
     <article className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="mb-5 flex shrink-0 flex-wrap items-center justify-between gap-3">
@@ -171,7 +262,11 @@ function FlowRunsChart({
             <button
               key={range}
               type="button"
-              onClick={() => setTimeRange(range)}
+              onClick={() => {
+                setTimeRange(range);
+                setHoveredIndex(null);
+                setTooltip(null);
+              }}
               aria-pressed={timeRange === range}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 timeRange === range
@@ -189,12 +284,14 @@ function FlowRunsChart({
         </div>
       </div>
 
-      <div className="h-[280px] min-h-0 w-full">
+      <div className="relative h-[280px] min-h-0 w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="h-full w-full overflow-visible"
           role="img"
           aria-label={`Successful and failed flow runs over ${timeRange}.`}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
         >
           <defs>
             <linearGradient
@@ -243,6 +340,16 @@ function FlowRunsChart({
               </g>
             );
           })}
+          {hoveredIndex !== null ? (
+            <line
+              x1={successfulPoints[hoveredIndex].x}
+              x2={successfulPoints[hoveredIndex].x}
+              y1={padding.top}
+              y2={baseY}
+              stroke="var(--border)"
+              strokeDasharray="3 3"
+            />
+          ) : null}
           <path
             d={`${getPath(successfulPoints)} L ${successfulPoints[successfulPoints.length - 1].x} ${baseY} L ${successfulPoints[0].x} ${baseY} Z`}
             fill="url(#successful-area-fill)"
@@ -271,26 +378,6 @@ function FlowRunsChart({
             const x = successfulPoints[index].x;
             return (
               <g key={point.day}>
-                <circle
-                  cx={x}
-                  cy={successfulPoints[index].y}
-                  r="3.5"
-                  fill="#16a34a"
-                  stroke="var(--card)"
-                  strokeWidth="1.5"
-                >
-                  <title>{`${point.day}: ${point.successful} successful runs`}</title>
-                </circle>
-                <circle
-                  cx={x}
-                  cy={failedPoints[index].y}
-                  r="3.5"
-                  fill="#dc2626"
-                  stroke="var(--card)"
-                  strokeWidth="1.5"
-                >
-                  <title>{`${point.day}: ${point.failed} failed runs`}</title>
-                </circle>
                 <text
                   x={x}
                   y={height - 8}
@@ -304,6 +391,7 @@ function FlowRunsChart({
             );
           })}
         </svg>
+        <ChartTooltip tooltip={tooltip} />
       </div>
 
       <div className="mt-4 flex shrink-0 flex-wrap justify-center gap-x-8 gap-y-3 px-2">

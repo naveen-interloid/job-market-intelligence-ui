@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useTransition,
   type AnchorHTMLAttributes,
@@ -36,10 +35,6 @@ function normalizePath(path: string): string {
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<RouterLocation>(readLocation);
   const [isPending, startTransition] = useTransition();
-  const pendingRef = useRef(false);
-
-  // Keep a ref in sync so the popstate handler can read the latest value.
-  pendingRef.current = isPending;
 
   const applyLocation = useCallback(
     (nextLocation: RouterLocation) => {

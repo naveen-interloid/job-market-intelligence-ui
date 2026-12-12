@@ -1,4 +1,7 @@
-import { memo } from "react";
+import { memo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+
+import ChartTooltip, { type ChartTooltipState } from "./ChartTooltip";
 import type { FlowRunGroup } from "../types/dashboard";
 
 const series = [
@@ -50,6 +53,9 @@ function SourceWiseIngestion({
   data: FlowRunGroup[];
   isLoading: boolean;
 }) {
+  const [tooltip, setTooltip] = useState<ChartTooltipState | null>(null);
+  const articleRef = useRef<HTMLElement>(null);
+
   if (isLoading) return <SourceWiseIngestionSkeleton />;
 
   const completed = data.reduce((total, flow) => total + flow.successful, 0);
@@ -63,8 +69,42 @@ function SourceWiseIngestion({
     ),
   );
 
+  const showTooltip = (
+    event: ReactPointerEvent<HTMLSpanElement>,
+    flow: FlowRunGroup,
+    item: (typeof series)[number],
+    total: number,
+  ) => {
+    const container = articleRef.current;
+    if (!container) return;
+
+    const rect = container.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    setTooltip({
+      x,
+      y,
+      below: y < 80,
+      content: {
+        title: flow.name,
+        rows: [
+          {
+            label: item.label,
+            value: `${flow[item.key]} runs`,
+            color: item.color,
+          },
+          { label: "Total", value: `${total} runs` },
+        ],
+      },
+    });
+  };
+
   return (
-    <article className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <article
+      ref={articleRef}
+      className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm"
+    >
       <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-card-foreground">
@@ -108,7 +148,6 @@ function SourceWiseIngestion({
               <div
                 key={flow.name}
                 className="grid grid-cols-[minmax(88px,30%)_minmax(0,1fr)] items-center gap-3"
-                title={`${flow.name}: ${total} recent runs`}
               >
                 <span className="truncate text-[11px] text-muted-foreground">
                   {flow.name}
@@ -131,7 +170,13 @@ function SourceWiseIngestion({
                           width: `${(count / maximum) * 100}%`,
                           backgroundColor: item.color,
                         }}
-                        title={`${item.label}: ${count}`}
+                        onPointerEnter={(event) =>
+                          showTooltip(event, flow, item, total)
+                        }
+                        onPointerMove={(event) =>
+                          showTooltip(event, flow, item, total)
+                        }
+                        onPointerLeave={() => setTooltip(null)}
                       />
                     );
                   })}
@@ -154,6 +199,7 @@ function SourceWiseIngestion({
           · {scheduled.toLocaleString()} scheduled
         </p>
       </div>
+      <ChartTooltip tooltip={tooltip} />
     </article>
   );
 }

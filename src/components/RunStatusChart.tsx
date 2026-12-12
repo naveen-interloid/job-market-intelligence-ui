@@ -1,4 +1,7 @@
-import { memo } from "react";
+import { memo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+
+import ChartTooltip, { type ChartTooltipState } from "./ChartTooltip";
 import type { RunStatusCount } from "../types/dashboard";
 
 const radius = 72;
@@ -43,6 +46,9 @@ function RunStatusChart({
   data: RunStatusCount[];
   isLoading: boolean;
 }) {
+  const [tooltip, setTooltip] = useState<ChartTooltipState | null>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
+
   if (isLoading) return <RunStatusChartSkeleton />;
 
   const totalRuns = data.reduce((total, item) => total + item.count, 0);
@@ -60,6 +66,63 @@ function RunStatusChart({
         : 0,
   }));
 
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const container = chartRef.current;
+    const svg = event.currentTarget.querySelector("svg");
+    if (!container || !svg) return;
+
+    const svgRect = svg.getBoundingClientRect();
+    if (svgRect.width === 0) return;
+
+    const dx = event.clientX - (svgRect.left + svgRect.width / 2);
+    const dy = event.clientY - (svgRect.top + svgRect.height / 2);
+    const distance = Math.hypot(dx, dy) * (180 / svgRect.width);
+
+    if (distance < radius - 13 || distance > radius + 13) {
+      setTooltip(null);
+      return;
+    }
+
+    const angle =
+      ((Math.atan2(dy, dx) * 180) / Math.PI + 90 + 360) % 360;
+    const position = (angle / 360) * circumference;
+    const segment = segments.find(
+      ({ segmentOffset, segmentLength }) =>
+        position >= segmentOffset && position < segmentOffset + segmentLength,
+    );
+
+    if (!segment) {
+      setTooltip(null);
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const tooltipY = event.clientY - containerRect.top;
+
+    setTooltip({
+      x: event.clientX - containerRect.left,
+      y: tooltipY,
+      below: tooltipY < 80,
+      content: {
+        title: segment.item.status,
+        rows: [
+          {
+            label: "Runs",
+            value: segment.item.count,
+            color: segment.item.fill,
+          },
+          {
+            label: "Share",
+            value:
+              totalRuns > 0
+                ? `${((segment.item.count / totalRuns) * 100).toFixed(1)}%`
+                : "0%",
+          },
+        ],
+      },
+    });
+  };
+
   return (
     <article className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="mb-4 shrink-0">
@@ -74,11 +137,14 @@ function RunStatusChart({
       <div className="shrink-0 border-t border-border" />
 
       <div
+        ref={chartRef}
         className="relative mx-auto flex h-[220px] w-full max-w-[280px] shrink-0 items-center justify-center"
         role="img"
         aria-label={`Flow run status distribution. ${data
           .map((item) => `${item.status}: ${item.count}`)
           .join(", ")}`}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setTooltip(null)}
       >
         <svg
           viewBox="0 0 180 180"
@@ -107,9 +173,7 @@ function RunStatusChart({
                 strokeWidth="22"
                 strokeDasharray={`${segmentLength} ${circumference - segmentLength}`}
                 strokeDashoffset={-segmentOffset}
-              >
-                <title>{`${item.status}: ${item.count}`}</title>
-              </circle>
+              />
             );
           })}
         </svg>
@@ -117,6 +181,7 @@ function RunStatusChart({
           <span className="text-2xl font-bold text-foreground">{totalRuns}</span>
           <span className="text-xs text-muted-foreground">Total Runs</span>
         </div>
+        <ChartTooltip tooltip={tooltip} />
       </div>
 
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3">

@@ -7,6 +7,7 @@ import { routeLoaders } from "./routePreload";
 import { Navigate, ParamsProvider } from "./router";
 import { useLocation, useNavigate } from "./routerContext";
 import Header from "./components/Header";
+import HoverTooltipLayer from "./components/HoverTooltipLayer";
 import Sidebar from "./components/Sidebar";
 import StartupLoader from "./components/StartupLoader";
 import AuthCheck from "./components/AuthCheck";
@@ -164,6 +165,7 @@ function AppLayout({
           />
         </Suspense>
       )}
+      <HoverTooltipLayer key={pathname} />
     </div>
   );
 }

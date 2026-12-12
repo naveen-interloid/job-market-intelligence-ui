@@ -1,211 +1,10 @@
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { History, Menu, X } from "./icons";
 
 import type { HeaderProps, Theme } from "../types/header";
 import { formatHeaderDate, formatHeaderTime } from "../utils/formatters";
 import jmi_logo from "../assets/images/jmi_logo.svg";
-import { useNavigate } from "../routerContext";
-
-const SEARCH_TARGETS = [
-  { label: "Flow Runs",      path: "/flow-runs",      hint: "Search flow runs" },
-  { label: "Task Runs",      path: "/task-monitor",   hint: "Search task runs" },
-  { label: "Deployments",    path: "/deployments",    hint: "Search deployments" },
-  { label: "Execution Logs", path: "/execution-logs", hint: "Search execution logs" },
-] as const;
-
-function HeaderSearch() {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const trimmed = query.trim();
-  const suggestions =
-    trimmed.length === 0
-      ? SEARCH_TARGETS
-      : SEARCH_TARGETS.filter(
-          (t) =>
-            t.label.toLowerCase().includes(trimmed.toLowerCase()) ||
-            t.hint.toLowerCase().includes(trimmed.toLowerCase()),
-        );
-
-  // "/" or Ctrl+K to focus the search box
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if (
-        (event.key === "/" || (event.ctrlKey && event.key === "k")) &&
-        document.activeElement?.tagName !== "INPUT" &&
-        document.activeElement?.tagName !== "TEXTAREA"
-      ) {
-        event.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
-  // Close on outside click
-  useEffect(() => {
-    const handler = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const commit = (target: (typeof SEARCH_TARGETS)[number]) => {
-    const dest = trimmed
-      ? `${target.path}?q=${encodeURIComponent(trimmed)}`
-      : target.path;
-    setQuery("");
-    setIsOpen(false);
-    navigate(dest);
-    inputRef.current?.blur();
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isOpen || suggestions.length === 0) return;
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActiveIndex((i) => (i + 1) % suggestions.length);
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const target = suggestions[activeIndex];
-      if (target) commit(target);
-    } else if (event.key === "Escape") {
-      setIsOpen(false);
-      inputRef.current?.blur();
-    }
-  };
-
-  return (
-    <div ref={containerRef} className="relative w-full">
-      <div
-        className={`flex h-[38px] w-full items-center gap-3 rounded-full border bg-muted/50 px-4 transition ${
-          isOpen
-            ? "border-blue-500 ring-2 ring-blue-100 dark:ring-blue-900/40"
-            : "border-border"
-        } focus-within:border-blue-500`}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="h-4 w-4 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.35-4.35" />
-        </svg>
-
-        <input
-          ref={inputRef}
-          type="search"
-          value={query}
-          placeholder="Search flows, runs, tasks . . ."
-          aria-label="Search flows, runs, tasks"
-          aria-expanded={isOpen}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            isOpen && suggestions[activeIndex]
-              ? `search-opt-${activeIndex}`
-              : undefined
-          }
-          className="w-full bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActiveIndex(0);
-            setIsOpen(true);
-          }}
-          onFocus={() => setIsOpen(true)}
-          onKeyDown={handleKeyDown}
-        />
-
-        {query ? (
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => {
-              setQuery("");
-              inputRef.current?.focus();
-            }}
-            className="shrink-0 text-muted-foreground hover:text-foreground"
-          >
-            <X size={14} />
-          </button>
-        ) : (
-          <span className="hidden shrink-0 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground xl:block">
-            /
-          </span>
-        )}
-      </div>
-
-      {isOpen && suggestions.length > 0 && (
-        <ul
-          role="listbox"
-          aria-label="Search suggestions"
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-border bg-popover py-1 shadow-xl"
-        >
-          {suggestions.map((target, index) => (
-            <li
-              key={target.path}
-              id={`search-opt-${index}`}
-              role="option"
-              aria-selected={index === activeIndex}
-              onMouseEnter={() => setActiveIndex(index)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                commit(target);
-              }}
-              className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm transition ${
-                index === activeIndex
-                  ? "bg-accent text-foreground"
-                  : "text-foreground hover:bg-accent"
-              }`}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="h-4 w-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
-              <span className="flex-1">
-                {trimmed ? (
-                  <>
-                    <span className="font-medium text-foreground">{trimmed}</span>
-                    <span className="text-muted-foreground"> in {target.label}</span>
-                  </>
-                ) : (
-                  <span>{target.label}</span>
-                )}
-              </span>
-              <span className="text-xs text-muted-foreground">↵</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function Header({
   pageTitle = "Overview",
@@ -292,10 +91,8 @@ function Header({
         </div>
 
         <div className="flex min-w-0 flex-col">
-          <div className="hidden items-center gap-1 text-[12px] text-muted-foreground lg:flex">
+          <div className="hidden items-center gap-1 text-[14px] text-muted-foreground lg:flex">
             <span className="text-foreground">ADI Monitor</span>
-            <span>/</span>
-            <span className="text-foreground">Workspace</span>
           </div>
           <h1 className="truncate text-[15px] font-semibold leading-5 text-foreground">
             {pageTitle}
@@ -303,14 +100,10 @@ function Header({
         </div>
       </div>
 
-      <div className="hidden max-w-[360px] flex-1 justify-center lg:flex">
-        <HeaderSearch />
-      </div>
-
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-4">
         <div
           className="hidden items-center gap-2 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-3 py-2 md:flex"
-          title={
+          data-tooltip={
             lastSyncedAt
               ? `Last successful sync: ${new Date(lastSyncedAt).toLocaleString()}`
               : "No successful sync recorded"
@@ -339,24 +132,33 @@ function Header({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className={iconButtonClass}
-          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-          title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-        >
-          {theme === "light" ? (
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          ) : (
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" strokeLinecap="round" />
-            </svg>
-          )}
-        </button>
+        <div className="group relative">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={iconButtonClass}
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+            aria-describedby="theme-toggle-tooltip"
+          >
+            {theme === "light" ? (
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : (
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" strokeLinecap="round" />
+              </svg>
+            )}
+          </button>
+          <span
+            id="theme-toggle-tooltip"
+            role="tooltip"
+            className="app-tooltip pointer-events-none invisible absolute right-0 top-full z-[80] mt-2 whitespace-nowrap px-3 py-1.5 text-xs font-medium opacity-0 transition-[opacity,visibility] duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+          >
+            Switch to {theme === "light" ? "dark" : "light"} theme
+          </span>
+        </div>
 
         <button
           type="button"

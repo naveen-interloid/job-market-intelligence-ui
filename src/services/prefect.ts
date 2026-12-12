@@ -42,6 +42,47 @@ async function prefectRequest<T>(endpoint: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+
+async function getFlowNamesById(
+  flowIds: string[],
+): Promise<Map<string, string>> {
+  if (flowIds.length === 0) return new Map();
+
+  const flows = await prefectRequest<PrefectFlowReference[]>("flows/filter", {
+    flows: { id: { any_: flowIds } },
+    limit: flowIds.length,
+  });
+
+  return new Map(flows.map((flow) => [flow.id, flow.name]));
+}
+
+async function getFlowNamesByRunId(
+  flowRunIds: string[],
+  fallback?: string,
+): Promise<Map<string, string>> {
+  if (flowRunIds.length === 0) return new Map();
+
+  const flowRuns = await prefectRequest<PrefectFlowRunReference[]>(
+    "flow_runs/filter",
+    {
+      flow_runs: { id: { any_: flowRunIds } },
+      limit: flowRunIds.length,
+    },
+  );
+
+  const flowNamesById = await getFlowNamesById([
+    ...new Set(flowRuns.map((flowRun) => flowRun.flow_id)),
+  ]);
+  const flowNamesByRunId = new Map<string, string>();
+
+  for (const flowRun of flowRuns) {
+    const flowName = flowNamesById.get(flowRun.flow_id) ?? fallback;
+    if (flowName) flowNamesByRunId.set(flowRun.id, flowName);
+  }
+
+  return flowNamesByRunId;
+}
+
 export async function getPrefectDeployments(): Promise<PrefectDeployment[]> {
   const deployments: PrefectDeployment[] = [];
   const pageSize = 200;
@@ -105,34 +146,10 @@ export async function getPrefectLogs(
     ),
   ];
 
-  let flowNamesByRunId = new Map<string, string>();
-  if (flowRunIds.length > 0) {
-    const flowRuns = await prefectRequest<PrefectFlowRunReference[]>(
-      "flow_runs/filter",
-      {
-        flow_runs: { id: { any_: flowRunIds } },
-        limit: flowRunIds.length,
-      },
-    );
-    const flowIds = [...new Set(flowRuns.map((flowRun) => flowRun.flow_id))];
-
-    if (flowIds.length > 0) {
-      const flows = await prefectRequest<PrefectFlowReference[]>(
-        "flows/filter",
-        {
-          flows: { id: { any_: flowIds } },
-          limit: flowIds.length,
-        },
-      );
-      const flowNamesById = new Map(flows.map((flow) => [flow.id, flow.name]));
-      flowNamesByRunId = new Map(
-        flowRuns.map((flowRun) => [
-          flowRun.id,
-          flowNamesById.get(flowRun.flow_id) ?? "Unknown flow",
-        ]),
-      );
-    }
-  }
+  const flowNamesByRunId = await getFlowNamesByRunId(
+    flowRunIds,
+    "Unknown flow",
+  );
 
   const logsWithFlowNames = logs.map((log) => ({
     ...log,
@@ -168,33 +185,7 @@ export async function getPrefectTaskRuns(
     ),
   ];
 
-  const flowNamesByRunId = new Map<string, string>();
-  if (flowRunIds.length > 0) {
-    const flowRuns = await prefectRequest<PrefectFlowRunReference[]>(
-      "flow_runs/filter",
-      {
-        flow_runs: { id: { any_: flowRunIds } },
-        limit: flowRunIds.length,
-      },
-    );
-    const flowIds = [...new Set(flowRuns.map((flowRun) => flowRun.flow_id))];
-
-    if (flowIds.length > 0) {
-      const flows = await prefectRequest<PrefectFlowReference[]>(
-        "flows/filter",
-        {
-          flows: { id: { any_: flowIds } },
-          limit: flowIds.length,
-        },
-      );
-      const flowNamesById = new Map(flows.map((flow) => [flow.id, flow.name]));
-
-      for (const flowRun of flowRuns) {
-        const flowName = flowNamesById.get(flowRun.flow_id);
-        if (flowName) flowNamesByRunId.set(flowRun.id, flowName);
-      }
-    }
-  }
+  const flowNamesByRunId = await getFlowNamesByRunId(flowRunIds);
 
   const taskRunsWithFlowNames = taskRuns.map((taskRun) => ({
     ...taskRun,
@@ -221,22 +212,9 @@ export async function getPrefectFlowRuns(
       sort: "START_TIME_DESC",
     },
   );
-  const flowIds = [...new Set(flowRuns.map((flowRun) => flowRun.flow_id))];
-  const flowNamesById = new Map<string, string>();
-
-  if (flowIds.length > 0) {
-    const flows = await prefectRequest<PrefectFlowReference[]>(
-      "flows/filter",
-      {
-        flows: { id: { any_: flowIds } },
-        limit: flowIds.length,
-      },
-    );
-
-    for (const flow of flows) {
-      flowNamesById.set(flow.id, flow.name);
-    }
-  }
+  const flowNamesById = await getFlowNamesById([
+    ...new Set(flowRuns.map((flowRun) => flowRun.flow_id)),
+  ]);
 
   return {
     flowRuns: flowRuns.map((flowRun) => ({
@@ -260,17 +238,11 @@ export async function getPrefectFlowRun(
 
   if (!flowRun) return null;
 
-  const [flow] = await prefectRequest<PrefectFlowReference[]>(
-    "flows/filter",
-    {
-      flows: { id: { any_: [flowRun.flow_id] } },
-      limit: 1,
-    },
-  );
+  const flowNamesById = await getFlowNamesById([flowRun.flow_id]);
 
   return {
     ...flowRun,
-    flow_name: flow?.name ?? null,
+    flow_name: flowNamesById.get(flowRun.flow_id) ?? null,
   };
 }
 

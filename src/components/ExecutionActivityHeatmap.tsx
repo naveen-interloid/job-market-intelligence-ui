@@ -1,5 +1,7 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 
+import ChartTooltip, { type ChartTooltipState } from "./ChartTooltip";
 import type { PrefectFlowRun } from "../types/prefect";
 import { formatUtcWeekday } from "../utils/formatters";
 import {
@@ -97,9 +99,43 @@ function ExecutionActivityHeatmap({
   loadedAt: number;
   isLoading: boolean;
 }) {
+  const [tooltip, setTooltip] = useState<ChartTooltipState | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const { activityData, peakActivity } = useHeatmapData(flowRuns, loadedAt);
+
   if (isLoading) return <HeatmapSkeleton />;
 
-  const { activityData, peakActivity } = useHeatmapData(flowRuns, loadedAt);
+  const showTooltip = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+    day: string,
+    slot: string,
+    cell: ActivityCell,
+  ) => {
+    const container = gridRef.current;
+    if (!container) return;
+
+    const rect = container.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    setTooltip({
+      x,
+      y,
+      below: y < 90,
+      content: {
+        title: `${day} · ${slot} UTC`,
+        rows: [
+          { label: "Executions", value: cell.count },
+          {
+            label: "Failures",
+            value: cell.failures,
+            color: cell.failures > 0 ? "#EF686E" : undefined,
+          },
+        ],
+        footer: cell.failures > 0 ? "Failure hotspot" : undefined,
+      },
+    });
+  };
 
   return (
     <article className="flex h-[450px] min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -123,7 +159,10 @@ function ExecutionActivityHeatmap({
         </div>
       </div>
 
-      <div className="relative min-h-0 flex-1 px-5 py-4 sm:px-6">
+      <div
+        ref={gridRef}
+        className="relative min-h-0 flex-1 px-5 py-4 sm:px-6"
+      >
         <div className="space-y-2">
           {activityData.map((day) => (
             <div
@@ -139,7 +178,13 @@ function ExecutionActivityHeatmap({
                   key={timeSlots[index]}
                   type="button"
                   aria-label={`${day.day}, ${timeSlots[index]} UTC: ${cell.count} executions, ${cell.failures} failures`}
-                  title={`${day.day} · ${timeSlots[index]} UTC — ${cell.count} executions, ${cell.failures} failures`}
+                  onPointerEnter={(event) =>
+                    showTooltip(event, day.day, timeSlots[index], cell)
+                  }
+                  onPointerMove={(event) =>
+                    showTooltip(event, day.day, timeSlots[index], cell)
+                  }
+                  onPointerLeave={() => setTooltip(null)}
                   className={`flex h-8 w-full items-center justify-center rounded-lg text-xs font-semibold transition-[transform,box-shadow] hover:scale-[1.02] hover:ring-2 hover:ring-blue-400 hover:ring-offset-1 hover:ring-offset-card sm:h-[30px] ${getCellColor(cell)}`}
                 >
                   {cell.count}
@@ -160,6 +205,7 @@ function ExecutionActivityHeatmap({
             </span>
           ))}
         </div>
+        <ChartTooltip tooltip={tooltip} />
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-border px-5 py-4 sm:px-6">

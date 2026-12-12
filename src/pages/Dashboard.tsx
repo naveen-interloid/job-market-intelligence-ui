@@ -14,15 +14,13 @@ const RECENT_RUN_LIMIT = 100;
 
 function Dashboard() {
   const [flowRuns, setFlowRuns] = useState<PrefectFlowRun[]>([]);
-  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const [loadedAt, setLoadedAt] = useState<number>(() => Date.now());
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
     let active = true;
-
-    setIsLoading(true);
 
     getPrefectFlowRuns(0, RECENT_RUN_LIMIT)
       .then(({ flowRuns: recentRuns }) => {
@@ -154,6 +152,7 @@ function Dashboard() {
             type="button"
             onClick={() => {
               setError(null);
+              setIsLoading(true);
               setRetryToken((value) => value + 1);
             }}
             className="shrink-0 font-medium underline underline-offset-2"
@@ -173,12 +172,12 @@ function Dashboard() {
       <section className="mb-10 grid min-h-[380px] grid-cols-1 gap-3 xl:h-[380px] xl:grid-cols-2">
         <FlowRunsChart
           flowRuns={flowRuns}
-          loadedAt={loadedAt ?? Date.now()}
+          loadedAt={loadedAt}
           isLoading={isLoading}
         />
         <ExecutionActivityHeatmap
           flowRuns={flowRuns}
-          loadedAt={loadedAt ?? Date.now()}
+          loadedAt={loadedAt}
           isLoading={isLoading}
         />
       </section>

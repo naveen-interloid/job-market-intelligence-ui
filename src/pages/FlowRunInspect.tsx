@@ -11,7 +11,8 @@ import {
   TableRow,
 } from "../components/ui/table";
 import StartupLoader from "../components/StartupLoader";
-import { levelStyles } from "../styles/StatusStyle";
+import LogLevelBadge from "../components/LogLevelBadge";
+import StatusBadge from "../components/StatusBadge";
 import {
   getPrefectFlowRun,
   getPrefectLogsForFlowRun,
@@ -33,7 +34,6 @@ import {
 
 type InspectTab = "Overview" | "Task Execution" | "Logs" | "Metadata";
 type GraphDirection = "Horizontal" | "Vertical";
-type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG";
 type GraphPosition = { x: number; y: number };
 
 function getGraphStatusColor(status: string): string {
@@ -80,26 +80,6 @@ function getGraphMarker(status: string): string {
     default:
       return "•";
   }
-}
-
-function toLogLevel(level: number): LogLevel {
-  if (level >= 40) return "ERROR";
-  if (level >= 30) return "WARN";
-  if (level >= 20) return "INFO";
-  return "DEBUG";
-}
-
-function LogLevelBadge({ level }: { level: number }) {
-  const label = toLogLevel(level);
-  return (
-    <span
-      data-status={label}
-      className={`status-badge inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${levelStyles[label]}`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {label}
-    </span>
-  );
 }
 
 function getRunDuration(run: PrefectFlowRun): string {
@@ -235,7 +215,7 @@ const PipelineActivityGraph = memo(function PipelineActivityGraph({
               type="button"
               onClick={() => setDirection(value)}
               aria-pressed={direction === value}
-              title={`${value} workflow layout`}
+              data-tooltip={`${value} workflow layout`}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 direction === value
                   ? "bg-accent font-semibold text-foreground"
@@ -254,7 +234,7 @@ const PipelineActivityGraph = memo(function PipelineActivityGraph({
               type="button"
               onClick={() => setZoom((value) => Math.max(70, value - 10))}
               aria-label="Zoom out"
-              title="Zoom out"
+              data-tooltip="Zoom out"
               className="rounded-md p-1 text-muted-foreground transition hover:bg-card hover:text-foreground"
             >
               <ZoomOut size={14} />
@@ -266,7 +246,7 @@ const PipelineActivityGraph = memo(function PipelineActivityGraph({
               type="button"
               onClick={() => setZoom((value) => Math.min(120, value + 10))}
               aria-label="Zoom in"
-              title="Zoom in"
+              data-tooltip="Zoom in"
               className="rounded-md p-1 text-muted-foreground transition hover:bg-card hover:text-foreground"
             >
               <ZoomIn size={14} />
@@ -284,7 +264,7 @@ const PipelineActivityGraph = memo(function PipelineActivityGraph({
                 );
                 setZoom(100);
               }}
-              title="Reset graph layout and zoom"
+              data-tooltip="Reset graph layout and zoom"
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition hover:bg-card hover:text-foreground"
             >
               <RotateCcw size={13} />
@@ -578,7 +558,6 @@ const PipelineActivityGraph = memo(function PipelineActivityGraph({
                       onSelectTask(task.id);
                     }}
                     aria-label={`${task.name}, ${status}, ${duration}. Drag to move.`}
-                    title={`${task.name} · ${status} · ${duration} · Drag to move`}
                     className={`group absolute z-[1] flex h-[112px] w-[228px] touch-none ${
                       draggingTaskId === task.id
                         ? "cursor-grabbing"
@@ -875,7 +854,7 @@ function FlowRunInspect() {
           <SummaryCard label="DURATION" value={runDuration} />
           <SummaryCard label="WORK POOL" value={run.work_pool_name ?? "—"} />
           <SummaryCard label="TASK RUNS" value={String(taskRuns.length)} />
-          <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="min-w-0 rounded-xl border bg-white p-4">
             <p className="text-[10px] font-semibold tracking-wider text-slate-500">
               STATUS
             </p>
@@ -902,7 +881,7 @@ function FlowRunInspect() {
               className={`shrink-0 rounded-t-lg px-4 py-2.5 text-xs font-medium transition ${
                 activeTab === tab
                   ? "border-b-2 border-blue-500 bg-blue-50 text-blue-600"
-                  : "text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-black-900"
               }`}
             >
               {tab}
@@ -958,30 +937,39 @@ function FlowRunInspect() {
                       <TableRow
                         key={task.id}
                         onClick={() => setSelectedTaskId(task.id)}
-                        className={`cursor-pointer border-b border-slate-300/30 transition-colors hover:bg-[#e8f0fd] ${
+                        className={`cursor-pointer border-b border-blue-200! transition-colors hover:bg-blue-100! dark:border-border! dark:hover:bg-blue-500/15! ${
                           selectedTaskId === task.id ? "bg-blue-50" : ""
                         }`}
                       >
-                        <TableCell className="truncate px-2 py-3 font-semibold text-slate-700 sm:px-4">
+                        <TableCell
+                          className="truncate px-2 py-3 font-semibold text-slate-700 sm:px-4"
+                          data-tooltip={task.name}
+                        >
                           {task.name}
                         </TableCell>
-                        <TableCell className="truncate px-2 py-2 font-mono text-xs text-slate-600 sm:px-4">
+                        <TableCell
+                          className="truncate px-2 py-2 font-mono text-xs text-slate-600 sm:px-4"
+                          data-tooltip={task.id}
+                        >
                           {task.id}
                         </TableCell>
-                        <TableCell className="truncate px-2 py-2 text-xs text-slate-600 sm:px-4">
+                        <TableCell
+                          className="truncate px-2 py-2 text-xs text-slate-600 sm:px-4"
+                          data-tooltip={formatMediumTimestamp(task.start_time)}
+                        >
                           {formatMediumTimestamp(task.start_time)}
                         </TableCell>
-                        <TableCell className="truncate px-2 py-2 text-xs text-slate-600 sm:px-4">
+                        <TableCell
+                          className="truncate px-2 py-2 text-xs text-slate-600 sm:px-4"
+                          data-tooltip={formatDuration(task.total_run_time)}
+                        >
                           {formatDuration(task.total_run_time)}
                         </TableCell>
                         <TableCell className="px-2 py-2 sm:px-4">
-                          <span
-                            data-status={status}
-                            className={`status-badge inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${getTaskStatusStyle(status)}`}
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                            {status}
-                          </span>
+                          <StatusBadge
+                            status={status}
+                            style={getTaskStatusStyle(status)}
+                          />
                         </TableCell>
                         <TableCell className="px-2 py-2 text-xs text-slate-600 sm:px-4">
                           {Math.max(task.run_count - 1, 0)}
@@ -1026,20 +1014,26 @@ function FlowRunInspect() {
                   logs.map((log) => (
                     <TableRow
                       key={log.id}
-                      className="border-b border-slate-300/30 transition-colors hover:bg-[#e8f0fd]"
+                      className="border-b border-blue-200! transition-colors hover:bg-blue-100! dark:border-border! dark:hover:bg-blue-500/15!"
                     >
-                      <TableCell className="truncate px-2 py-2 text-xs text-slate-600 sm:px-4">
+                      <TableCell
+                        className="truncate px-2 py-2 text-xs text-slate-600 sm:px-4"
+                        data-tooltip={formatMediumTimestamp(log.timestamp)}
+                      >
                         {formatMediumTimestamp(log.timestamp)}
                       </TableCell>
                       <TableCell className="px-2 py-2 sm:px-4">
                         <LogLevelBadge level={log.level} />
                       </TableCell>
-                      <TableCell className="truncate px-2 py-2 text-xs font-semibold text-slate-700 sm:px-4">
+                      <TableCell
+                        className="truncate px-2 py-2 text-xs font-semibold text-slate-700 sm:px-4"
+                        data-tooltip={log.name}
+                      >
                         {log.name}
                       </TableCell>
                       <TableCell
                         className="truncate px-2 py-2 text-xs text-slate-600 sm:px-4"
-                        title={log.message}
+                        data-tooltip={log.message}
                       >
                         {log.message}
                       </TableCell>

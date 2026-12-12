@@ -8,34 +8,25 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import { levelStyles } from "../styles/StatusStyle";
+import {
+  tableEmptyCellClass,
+  tableErrorCellClass,
+  tableHeadClass,
+  tableMonoCellClass,
+  tableNameCellClass,
+  tableRowClass,
+  tableTextCellClass,
+  tablePanelClass,
+  fixedHeightTableScrollClass,
+} from "../styles/tableStyles";
+import LogLevelBadge from "../components/LogLevelBadge";
+import TablePagination from "../components/TablePagination";
 import { getPrefectLogs } from "../services/prefect";
 import type { PrefectLog } from "../types/prefect";
 import { formatFullDateTime } from "../utils/formatters";
 import StartupLoader from "../components/StartupLoader";
 
-
-type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG";
 const PAGE_SIZE = 100;
-
-function LogLevelBadge({ level }: { level: LogLevel }) {
-  return (
-    <span
-      data-status={level}
-      className={`status-badge inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${levelStyles[level]}`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {level}
-    </span>
-  );
-}
-
-function toLogLevel(level: number): LogLevel {
-  if (level >= 40) return "ERROR";
-  if (level >= 30) return "WARN";
-  if (level >= 20) return "INFO";
-  return "DEBUG";
-}
 
 function ExecutionLogs() {
   const [logs, setLogs] = useState<PrefectLog[]>([]);
@@ -87,9 +78,9 @@ function ExecutionLogs() {
 
       <section
         aria-busy={isLoading}
-        className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible w-full overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_24px_rgba(30,64,110,0.08)]"
+        className={tablePanelClass}
       >
-        <div className="h-[650px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] overflow-y-auto overflow-x-hidden max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className={fixedHeightTableScrollClass}>
           <Table className="w-full table-fixed max-md:min-w-[680px]">
             <TableHeader>
               <TableRow className="h-10 hover:bg-transparent">
@@ -97,7 +88,7 @@ function ExecutionLogs() {
                   (heading) => (
                     <TableHead
                       key={heading}
-                      className="sticky top-0 z-10 h-10 bg-muted px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4"
+                      className={tableHeadClass}
                     >
                       {heading}
                     </TableHead>
@@ -111,7 +102,7 @@ function ExecutionLogs() {
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="h-40 text-center text-sm text-destructive"
+                    className={tableErrorCellClass}
                     role="alert"
                   >
                     {error}
@@ -123,36 +114,36 @@ function ExecutionLogs() {
                   return (
                     <TableRow
                       key={log.id}
-                      className="border-b border-border/50 transition-colors hover:bg-accent last:border-b-0"
+                      className={tableRowClass}
                     >
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
-                        title={timestamp}
+                        className={tableTextCellClass}
+                        data-tooltip={timestamp}
                       >
                         {timestamp}
                       </TableCell>
 
                       <TableCell className="px-2 py-2 sm:px-4">
-                        <LogLevelBadge level={toLogLevel(log.level)} />
+                        <LogLevelBadge level={log.level} />
                       </TableCell>
 
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-foreground sm:px-4"
-                        title={log.name}
+                        className={tableNameCellClass}
+                        data-tooltip={log.name}
                       >
                         {log.name}
                       </TableCell>
 
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-muted-foreground sm:px-4"
-                        title={log.flow_name ?? ""}
+                        className={tableMonoCellClass}
+                        data-tooltip={log.flow_name ?? ""}
                       >
                         {log.flow_name ?? "—"}
                       </TableCell>
 
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
-                        title={log.message}
+                        className={tableTextCellClass}
+                        data-tooltip={log.message}
                       >
                         {log.message}
                       </TableCell>
@@ -163,7 +154,7 @@ function ExecutionLogs() {
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="h-40 text-center text-sm text-muted-foreground"
+                    className={tableEmptyCellClass}
                   >
                     No execution logs found.
                   </TableCell>
@@ -174,41 +165,25 @@ function ExecutionLogs() {
         </div>
       </section>
 
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          Showing {logs.length} log entries
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={offset === 0 || isLoading}
-            onClick={() => {
-              setError(null);
-              setLoadingMessage("Loading newer logs...");
-              setIsLoading(true);
-              setOffset((currentOffset) =>
-                Math.max(0, currentOffset - PAGE_SIZE),
-              );
-            }}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Newer
-          </button>
-          <button
-            type="button"
-            disabled={!hasMore || isLoading}
-            onClick={() => {
-              setError(null);
-              setLoadingMessage("Loading older logs...");
-              setIsLoading(true);
-              setOffset((currentOffset) => currentOffset + PAGE_SIZE);
-            }}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Older
-          </button>
-        </div>
-      </div>
+      <TablePagination
+        summary={<>Showing {logs.length} log entries</>}
+        offset={offset}
+        hasMore={hasMore}
+        isLoading={isLoading}
+        onNewer={() => {
+          setError(null);
+          setLoadingMessage("Loading newer logs...");
+          setIsLoading(true);
+          setOffset((currentOffset) => Math.max(0, currentOffset - PAGE_SIZE));
+        }}
+        onOlder={() => {
+          setError(null);
+          setLoadingMessage("Loading older logs...");
+          setIsLoading(true);
+          setOffset((currentOffset) => currentOffset + PAGE_SIZE);
+        }}
+        className="mt-3 flex items-center justify-between gap-3"
+      />
     </div>
   );
 }

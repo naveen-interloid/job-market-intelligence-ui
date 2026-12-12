@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "../routerContext";
 import { RotateCcw } from "../components/icons";
 import FilterSelect from "../components/FilterSelect";
+import StatusBadge from "../components/StatusBadge";
+import TablePagination from "../components/TablePagination";
+import TableSearchInput from "../components/TableSearchInput";
 
 import {
   Table,
@@ -11,6 +14,18 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
+import {
+  interactiveTableRowClass,
+  tableEmptyCellClass,
+  tableErrorCellClass,
+  tableHeadClass,
+  tableMonoCellClass,
+  tableNameCellClass,
+  tableTextCellClass,
+  tableToolbarClass,
+  fullHeightTablePanelClass,
+  tableScrollClass,
+} from "../styles/tableStyles";
 import { getPrefectTaskRuns } from "../services/prefect";
 import type { PrefectTaskRun } from "../types/prefect";
 import { formatDuration, formatShortTimestamp } from "../utils/formatters";
@@ -21,18 +36,6 @@ import {
 import StartupLoader from "../components/StartupLoader";
 
 const PAGE_SIZE = 100;
-
-function TaskStatusBadge({ status }: { status: string }) {
-  return (
-    <span
-      data-status={status}
-      className={`status-badge inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${getTaskStatusStyle(status)}`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {status}
-    </span>
-  );
-}
 
 function TaskRuns() {
   const navigate = useNavigate();
@@ -148,14 +151,12 @@ function TaskRuns() {
         </p>
       </div>
 
-      <div className="mb-4 flex shrink-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <input
-          type="search"
+      <div className={tableToolbarClass}>
+        <TableSearchInput
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={setSearch}
           placeholder="Search tasks, or task IDs..."
-          aria-label="Search tasks, or task IDs"
-          className="h-10 w-full min-w-0 rounded-xl border border-border bg-card/80 px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 sm:w-64"
+          ariaLabel="Search tasks, or task IDs"
         />
 
         <FilterSelect
@@ -182,7 +183,7 @@ function TaskRuns() {
               : "cursor-not-allowed border-border/60 bg-muted/60 text-muted-foreground opacity-60"
           }`}
           aria-label="Clear all filters"
-          title="Clear all filters"
+          data-tooltip="Clear all filters"
         >
           <RotateCcw size={16} aria-hidden="true" />
           <span>Clear filters</span>
@@ -191,16 +192,16 @@ function TaskRuns() {
 
       <section
         aria-busy={isLoading}
-        className="[&>div>div]:overflow-x-clip max-md:[&>div>div]:overflow-x-visible h-[600px] max-md:h-[calc(100dvh-420px)] max-md:min-h-[220px] w-full shrink-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_24px_rgba(30,64,110,0.08)]"
+        className={fullHeightTablePanelClass}
       >
-        <div className="h-full overflow-y-auto overflow-x-hidden max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className={tableScrollClass}>
           <Table className="w-full table-fixed max-md:min-w-[900px]">
             <TableHeader>
               <TableRow className="h-10 hover:bg-transparent">
                 {headings.map((heading) => (
                   <TableHead
                     key={heading}
-                    className="sticky top-0 z-10 h-10 bg-muted px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4"
+                    className={tableHeadClass}
                   >
                     {heading}
                   </TableHead>
@@ -212,7 +213,7 @@ function TaskRuns() {
                 <TableRow>
                   <TableCell
                     colSpan={headings.length}
-                    className="h-40 text-center text-sm text-destructive"
+                    className={tableErrorCellClass}
                     role="alert"
                   >
                     {error}
@@ -237,40 +238,40 @@ function TaskRuns() {
                         }
                       }}
                       tabIndex={0}
-                      className="cursor-pointer border-b border-border/50 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 last:border-b-0"
+                      className={interactiveTableRowClass}
                     >
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-3 font-semibold text-foreground sm:px-4"
-                        title={task.name}
+                        className={tableNameCellClass}
+                        data-tooltip={task.name}
                       >
                         {task.name}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-muted-foreground sm:px-4"
-                        title={task.flow_name ?? ""}
+                        className={tableMonoCellClass}
+                        data-tooltip={task.flow_name ?? ""}
                       >
                         {task.flow_name ?? "—"}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 font-mono text-xs text-muted-foreground sm:px-4"
-                        title={task.id}
+                        className={tableMonoCellClass}
+                        data-tooltip={task.id}
                       >
                         {task.id}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
-                        title={startTime}
+                        className={tableTextCellClass}
+                        data-tooltip={startTime}
                       >
                         {startTime}
                       </TableCell>
                       <TableCell
-                        className="max-w-0 truncate whitespace-nowrap px-2 py-2 text-xs text-muted-foreground sm:px-4"
-                        title={duration}
+                        className={tableTextCellClass}
+                        data-tooltip={duration}
                       >
                         {duration}
                       </TableCell>
                       <TableCell className="px-2 py-2 sm:px-4">
-                        <TaskStatusBadge status={status} />
+                        <StatusBadge status={status} style={getTaskStatusStyle(status)} />
                       </TableCell>
                       <TableCell className="px-2 py-2 text-xs text-muted-foreground sm:px-4">
                         {Math.max(task.run_count - 1, 0)}
@@ -282,7 +283,7 @@ function TaskRuns() {
                 <TableRow>
                   <TableCell
                     colSpan={headings.length}
-                    className="h-40 text-center text-sm text-muted-foreground"
+                    className={tableEmptyCellClass}
                   >
                     No task runs found.
                   </TableCell>
@@ -293,41 +294,24 @@ function TaskRuns() {
         </div>
       </section>
 
-      <div className="mt-3 flex shrink-0 items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          Showing {filteredTaskRuns.length} task runs
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={offset === 0 || isLoading}
-            onClick={() => {
-              setError(null);
-              setLoadingMessage("Loading newer task runs...");
-              setIsLoading(true);
-              setOffset((currentOffset) =>
-                Math.max(0, currentOffset - PAGE_SIZE),
-              );
-            }}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Newer
-          </button>
-          <button
-            type="button"
-            disabled={!hasMore || isLoading}
-            onClick={() => {
-              setError(null);
-              setLoadingMessage("Loading older task runs...");
-              setIsLoading(true);
-              setOffset((currentOffset) => currentOffset + PAGE_SIZE);
-            }}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Older
-          </button>
-        </div>
-      </div>
+      <TablePagination
+        summary={<>Showing {filteredTaskRuns.length} task runs</>}
+        offset={offset}
+        hasMore={hasMore}
+        isLoading={isLoading}
+        onNewer={() => {
+          setError(null);
+          setLoadingMessage("Loading newer task runs...");
+          setIsLoading(true);
+          setOffset((currentOffset) => Math.max(0, currentOffset - PAGE_SIZE));
+        }}
+        onOlder={() => {
+          setError(null);
+          setLoadingMessage("Loading older task runs...");
+          setIsLoading(true);
+          setOffset((currentOffset) => currentOffset + PAGE_SIZE);
+        }}
+      />
     </div>
   );
 }
