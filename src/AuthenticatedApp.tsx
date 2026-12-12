@@ -4,8 +4,8 @@ import { logout } from "./services/auth";
 import { ApiError } from "./services/app";
 import type { UserResponse } from "./types/auth";
 import { routeLoaders } from "./routePreload";
-import { Navigate, ParamsProvider } from "./router";
-import { useLocation, useNavigate } from "./routerContext";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Header from "./components/Header";
 import HoverTooltipLayer from "./components/HoverTooltipLayer";
 import Sidebar from "./components/Sidebar";
@@ -171,67 +171,59 @@ function AppLayout({
 }
 
 function AuthenticatedRoutes() {
-  const { pathname } = useLocation();
-  const flowRunMatch = pathname.match(/^\/flow-runs\/([^/]+)\/?$/);
-
-  if (pathname === "/dashboard") {
-    return (
-      <SuspendedPage title="dashboard">
-        <Dashboard />
-      </SuspendedPage>
-    );
-  }
-
-  if (flowRunMatch) {
-    let decodedRunId: string;
-    try {
-      decodedRunId = decodeURIComponent(flowRunMatch[1]);
-    } catch {
-      decodedRunId = flowRunMatch[1];
-    }
-
-    return (
-      <ParamsProvider params={{ runId: decodedRunId }}>
-        <SuspendedPage title="flow run details">
-          <FlowRunInspect />
-        </SuspendedPage>
-      </ParamsProvider>
-    );
-  }
-
-  if (pathname === "/flow-runs") {
-    return (
-      <SuspendedPage title="flow runs">
-        <FlowRuns />
-      </SuspendedPage>
-    );
-  }
-
-  if (pathname === "/task-monitor") {
-    return (
-      <SuspendedPage title="task runs">
-        <TaskRuns />
-      </SuspendedPage>
-    );
-  }
-
-  if (pathname === "/deployments") {
-    return (
-      <SuspendedPage title="deployments">
-        <Deployment />
-      </SuspendedPage>
-    );
-  }
-
-  if (pathname === "/execution-logs") {
-    return (
-      <SuspendedPage title="execution logs">
-        <ExecutionLogs />
-      </SuspendedPage>
-    );
-  }
-
-  return <Navigate to="/dashboard" replace />;
+  return (
+    <Routes>
+      <Route
+        path="/dashboard"
+        element={
+          <SuspendedPage title="dashboard">
+            <Dashboard />
+          </SuspendedPage>
+        }
+      />
+      <Route
+        path="/flow-runs/:runId"
+        element={
+          <SuspendedPage title="flow run details">
+            <FlowRunInspect />
+          </SuspendedPage>
+        }
+      />
+      <Route
+        path="/flow-runs"
+        element={
+          <SuspendedPage title="flow runs">
+            <FlowRuns />
+          </SuspendedPage>
+        }
+      />
+      <Route
+        path="/task-monitor"
+        element={
+          <SuspendedPage title="task runs">
+            <TaskRuns />
+          </SuspendedPage>
+        }
+      />
+      <Route
+        path="/deployments"
+        element={
+          <SuspendedPage title="deployments">
+            <Deployment />
+          </SuspendedPage>
+        }
+      />
+      <Route
+        path="/execution-logs"
+        element={
+          <SuspendedPage title="execution logs">
+            <ExecutionLogs />
+          </SuspendedPage>
+        }
+      />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
 }
 
 function AuthenticatedApp() {

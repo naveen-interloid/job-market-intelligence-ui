@@ -12,7 +12,7 @@ import {
   PanelLeftOpen,
 } from "./icons";
 
-import { NavLink } from "../router";
+import { NavLink } from "react-router-dom";
 import { preloadRoute } from "../routePreload";
 import type { SidebarProps } from "../types/components";
 

@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "../routerContext";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, RotateCcw, ZoomIn, ZoomOut } from "../components/icons";
 
 import {
